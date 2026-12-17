@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title 18 eligibility screen · El Paso</title>
+<meta name="description" content="Interactive parcel map that screens El Paso properties against the adopted Title 18 middle housing building code amendments.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  /* layout: header, KPI strip, then filters | map | parcel + results */
+  --bg:#f4f5f3; --panel:#ffffff; --panel2:#eceee9; --line:#d9dcd4; --ink:#1d2320; --ink2:#5c655f;
+  --accent:#1f5f55;
+  --c-vac:#00b894; --c-fit:#257de0; --c-fail:#f47230; --c-none:#a4aaa5; --c-new:#8a4fd8; --map:#e7e9e3;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141816; --panel:#1c211f; --panel2:#252b28; --line:#333b37; --ink:#e8ece9; --ink2:#a0aaa4; --accent:#5fb3a5;
+  --c-vac:#00a888; --c-fit:#338ced; --c-fail:#e76624; --c-none:#6b736e; --c-new:#a77ae8; --map:#1a1f1d; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#141816; --panel:#1c211f; --panel2:#252b28; --line:#333b37; --ink:#e8ece9; --ink2:#a0aaa4; --accent:#5fb3a5;
+  --c-vac:#00a888; --c-fit:#338ced; --c-fail:#e76624; --c-none:#6b736e; --c-new:#a77ae8; --map:#1a1f1d; color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<style>
+/* ===== layout v3: header, app grid, panels ===== */
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+h1{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+a{color:var(--accent)}
+.top{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:1200}
+.brand{display:flex;flex-direction:column;line-height:1.15;flex:0 0 auto}
+.brand span{font-size:11.5px;color:var(--ink2)}
+.search{position:relative;flex:1 1 280px;max-width:440px;min-width:0}
+.search svg{position:absolute;left:12px;top:10px;width:16px;height:16px;color:var(--ink2);pointer-events:none}
+.search input{width:100%;height:36px;padding:0 12px 0 36px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);font-size:14px}
+.search input:focus{outline:2px solid var(--accent);outline-offset:1px;background:var(--panel)}
+#qres{position:absolute;top:42px;left:0;right:0;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);max-height:min(60vh,420px);overflow:auto;z-index:2000}
+#qres li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13.5px}
+#qres li small{display:block;color:var(--ink2);font:11.5px var(--mono)}
+#qres li[aria-selected="true"],#qres li:hover{background:var(--panel2)}
+#qres li.none{cursor:default;color:var(--ink2);font-size:12.5px;display:block}
+#qres i{width:10px;height:10px;border-radius:50%;flex:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.seg button{border:0;background:transparent;padding:0 13px;height:34px;cursor:pointer;font-weight:500;font-size:13px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg.full{display:flex;width:100%}.seg.full button{flex:1}
+.ext{margin-left:auto;text-decoration:none;color:var(--ink);white-space:nowrap}
+#app{display:grid;grid-template-columns:320px minmax(0,1fr) 350px;min-height:0;min-width:0}
+#left,#right{background:var(--panel);overflow:auto;min-height:0}
+#left{border-right:1px solid var(--line);padding:12px 16px 28px}
+#right{border-left:1px solid var(--line);display:flex;flex-direction:column}
+#center{display:flex;flex-direction:column;min-width:0;min-height:0}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.kpi{padding:9px 14px;border-right:1px solid var(--line);min-width:0}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font:500 21px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.kpi span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;line-height:1.25;color:var(--ink2);margin-top:3px}
+.kpi i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+#mtabs{display:none}
+/* controls */
+.lbl,.sec>summary{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--ink2)}
+.top-ctl{padding-bottom:12px}.top-ctl .lbl{margin-bottom:6px}
+.sec{border-top:1px solid var(--line);padding:10px 0 12px}
+.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:2px 0 8px}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:'';width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s;margin-right:3px}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec:not([open]){padding-bottom:6px}.sec:not([open])>summary{padding-bottom:2px}
+.sec li{margin:5px 0}.sec ul{padding-left:18px;margin:6px 0;font-size:12.5px;color:var(--ink2)}
+h3{margin:14px 0 6px;font-size:12px}
+.note{font-size:12px;color:var(--ink2);margin:6px 0 0;line-height:1.45}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px 12px;align-items:center}
+.fields label{font-size:13px;line-height:1.25}
+.fields input,.fields select{width:100%;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);font:13px var(--mono)}
+.fields select{font-family:var(--font)}
+.wide{grid-column:1/-1}
+.grp{margin:12px 0 2px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.grp button{border:0;background:none;color:var(--accent);cursor:pointer;font-size:12px;padding:2px 4px}
+.zrow{display:grid;grid-template-columns:18px 54px minmax(0,1fr) 46px;gap:6px;align-items:center;padding:3px 0;cursor:pointer;font-size:13px}
+.zrow input{margin:0}.zname{font:12px var(--mono)}
+.zbar{display:flex;height:8px;gap:2px}.zbar i{display:block;height:100%;border-radius:0 3px 3px 0}
+.zn{font:12px var(--mono);text-align:right;color:var(--ink2)}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
+.presets .btn{height:32px;padding:0 8px}
+.presets .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sl{margin:10px 0 4px}.sl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;gap:8px;line-height:1.25}
+.sl output{font:500 13px var(--mono);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:2px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent),0 1px 3px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+.chk{display:flex;gap:8px;font-size:13px;margin:12px 0 2px;cursor:pointer;align-items:flex-start;line-height:1.3}.chk input{margin-top:2px}
+.mini th{position:static;cursor:default}.mini td,.mini th{padding:4px 5px}
+/* map */
+#mapwrap{position:relative;min-width:0;min-height:0;flex:1}
+#map{position:absolute;inset:0;background:var(--map)}
+.leaflet-container{background:var(--map);font-family:var(--font)}
+.pc{position:absolute;left:0;top:0;pointer-events:none}
+.leaflet-top.leaflet-left{top:0}
+.legend{position:absolute;left:12px;bottom:26px;z-index:500;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:3px;backdrop-filter:blur(4px)}
+.legend button{display:flex;gap:8px;align-items:center;border:0;background:none;cursor:pointer;text-align:left;padding:2px 0}
+.legend button[aria-pressed="false"]{opacity:.4;text-decoration:line-through}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legend em{font:normal 12px var(--mono);color:var(--ink2);margin-left:auto;padding-left:12px}
+.credit{position:absolute;right:0;bottom:0;z-index:500;font-size:10.5px;color:var(--ink2);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:2px 8px;border-radius:6px 0 0 0;max-width:80%}
+.bm{position:absolute;right:10px;top:10px;z-index:500;box-shadow:0 1px 4px rgba(0,0,0,.25);background:var(--panel)}
+.bm button{height:30px;padding:0 11px;font-size:12.5px}
+#loading{position:absolute;inset:0;z-index:600;display:grid;place-items:center;background:var(--map);color:var(--ink2)}
+.zoomhint{position:absolute;left:56px;top:12px;z-index:500;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--ink2)}
+.peek{display:none!important}
+#analysis{min-height:0;overflow:auto;background:var(--bg)}
+/* tablet */
+@media (max-width:1200px){#app{grid-template-columns:290px minmax(0,1fr) 320px}.kpi b{font-size:18px}.ext{display:none}}
+/* phone: map and numbers stay put, panels live in a bottom sheet */
+@media (max-width:900px){
+  body{--sheet:40dvh}
+  body.sheetmin{--sheet:0px}
+  .top{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  .brand span,.ext{display:none}
+  .brand{flex:0 0 auto}
+  .search{flex:1 1 0;max-width:none}
+  #views{order:3;width:100%}#views button{flex:1;padding:0 6px}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto var(--sheet)}
+  #center{display:contents}
+  .kpis{display:flex;overflow-x:auto;scroll-snap-type:x proximity;grid-row:1;-webkit-overflow-scrolling:touch}
+  .kpi{flex:0 0 138px;scroll-snap-align:start;padding:7px 12px}.kpi b{font-size:17px}
+  #mapwrap{grid-row:2}
+  #mtabs{display:flex;grid-row:3;background:var(--panel);border-top:1px solid var(--line);z-index:5}
+  #mtabs button{flex:1;height:42px;border:0;background:none;font-weight:500;color:var(--ink2);border-bottom:2px solid transparent}
+  #mtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+  #left,#right{grid-row:4;grid-column:1;display:none;border:0;border-top:1px solid var(--line);overflow:auto}
+  body[data-mtab="controls"] #left{display:block}
+  body[data-mtab="right"] #right{display:flex}
+  #right .tabs{display:none}
+  .zoomhint,.credit{display:none}
+  .legend{left:8px;bottom:8px;right:8px;padding:5px 8px;font-size:11.5px;flex-direction:row;flex-wrap:wrap;gap:0 14px}
+  .legend button{white-space:nowrap;padding:2px 0;min-width:0}.legend em{padding-left:6px}
+  .bm{top:8px;right:8px}
+  .fields input,.fields select{height:38px;font-size:16px}
+  .zrow{padding:7px 0;grid-template-columns:24px 56px minmax(0,1fr) 50px}.zrow input{width:20px;height:20px}
+  .presets .btn{height:38px}
+  th{position:static}
+  #qres{position:fixed;left:8px;right:8px;top:54px}
+}
+
+</style>
+<style>
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:10px;border:0;background:none;cursor:pointer;font-weight:500;color:var(--ink2);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.pane{flex:1;min-height:0;overflow:auto;padding:14px 16px}
+.card h3{margin:0;font-size:16px;font-weight:600}
+.card .sub{color:var(--ink2);font-size:12.5px;margin:2px 0 10px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.badge i{width:8px;height:8px;border-radius:50%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:600;text-align:left;padding:4px 6px;position:sticky;top:0;background:var(--panel);cursor:pointer;white-space:nowrap}
+td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tests td.n,.tests th.n{white-space:nowrap}.tests td:first-child{width:34%}
+.ok{color:var(--c-fit);font-weight:600}.bad{color:var(--c-fail);font-weight:600}
+.k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:600;margin:14px 0 4px}
+.callout{background:var(--panel2);border-radius:6px;padding:8px 10px;font-size:13px;margin:6px 0}
+.rows tr{cursor:pointer}.rows tr:hover td{background:var(--panel2)}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12.5px}
+.tools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Title 18 eligibility screen</h1><span>El Paso middle housing amendments</span></div>
+  <div class="search" role="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search an address or parcel ID" aria-label="Search an address or parcel ID" aria-controls="qres" aria-expanded="false">
+    <ul id="qres" role="listbox" hidden></ul>
+  </div>
+  <nav class="seg" id="views" aria-label="View">
+    <button id="v-main" aria-pressed="true" type="button">Adopted code</button>
+    <button id="v-dt" aria-pressed="false" type="button">Downtown scenario</button>
+    <button id="v-an" aria-pressed="false" type="button">Analysis</button>
+  </nav>
+  <a class="btn ext" href="https://hoffmanap.github.io/Title18/" target="_blank" rel="noopener">Code explainer ↗</a>
+  <button id="ftoggle" type="button" hidden style="display:none"></button>
+</header>
+<div id="app">
+  <aside id="left" aria-label="Controls">
+    <div id="leftMain">
+      <div class="top-ctl"><div class="lbl">Pathway</div><div class="seg full" id="pathseg" role="group" aria-label="Pathway">
+    <button id="m-reuse" aria-pressed="true" type="button">Adaptive reuse</button>
+    <button id="m-new" aria-pressed="false" type="button">New construction</button>
+  </div></div>
+      <details class="sec" open><summary>Code limits</summary><div class="fields">
+    <label for="maxStories">Max stories, basement included</label><input id="maxStories" type="number" min="1" max="6" step="1" value="3">
+    <label for="maxHeight">Max height, ft</label><input id="maxHeight" type="number" min="10" max="120" step="1" value="35">
+    <label for="maxPlate">Max floor plate, sq ft</label><input id="maxPlate" type="number" min="500" max="30000" step="100" value="3000">
+    <label for="maxTotal">Max total area, sq ft</label><input id="maxTotal" type="number" min="1000" max="60000" step="100" value="8000">
+    <label for="bCap">Group B Occupancy cap, % of total area</label><input id="bCap" type="number" min="0" max="100" step="1" value="35">
+  </div></details>
+      <details class="sec"><summary>Zoning districts</summary><p class="note">Bars show buildings that fit (blue), exceed a limit (orange), and vacant or size-unknown parcels (gray). Parcels in checked districts are screened.</p>
+      <div class="grp"><span>Apartment</span><span><button type="button" data-act="on" data-g="Apartment">all</button> <button type="button" data-act="off" data-g="Apartment">none</button></span></div><label class="zrow" data-z="A-1" data-g="Apartment"><input type="checkbox" id="z-A_1" checked><span class="zname">A-1</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-2" data-g="Apartment"><input type="checkbox" id="z-A_2" checked><span class="zname">A-2</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-3" data-g="Apartment"><input type="checkbox" id="z-A_3" checked><span class="zname">A-3</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-3/O" data-g="Apartment"><input type="checkbox" id="z-A_3_O" checked><span class="zname">A-3/O</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-4" data-g="Apartment"><input type="checkbox" id="z-A_4" checked><span class="zname">A-4</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-M" data-g="Apartment"><input type="checkbox" id="z-A_M" checked><span class="zname">A-M</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-O" data-g="Apartment"><input type="checkbox" id="z-A_O" checked><span class="zname">A-O</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Commercial</span><span><button type="button" data-act="on" data-g="Commercial">all</button> <button type="button" data-act="off" data-g="Commercial">none</button></span></div><label class="zrow" data-z="C-OP" data-g="Commercial"><input type="checkbox" id="z-C_OP" checked><span class="zname">C-OP</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-1" data-g="Commercial"><input type="checkbox" id="z-C_1" checked><span class="zname">C-1</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-2" data-g="Commercial"><input type="checkbox" id="z-C_2" checked><span class="zname">C-2</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-3" data-g="Commercial"><input type="checkbox" id="z-C_3" checked><span class="zname">C-3</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-4" data-g="Commercial"><input type="checkbox" id="z-C_4" checked><span class="zname">C-4</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-5" data-g="Commercial"><input type="checkbox" id="z-C_5" checked><span class="zname">C-5</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Special purpose</span><span><button type="button" data-act="on" data-g="Special purpose">all</button> <button type="button" data-act="off" data-g="Special purpose">none</button></span></div><label class="zrow" data-z="PMD" data-g="Special purpose"><input type="checkbox" id="z-PMD" checked><span class="zname">PMD</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="S-D" data-g="Special purpose"><input type="checkbox" id="z-S_D" checked><span class="zname">S-D</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="U-P" data-g="Special purpose"><input type="checkbox" id="z-U_P" checked><span class="zname">U-P</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-R 1" data-g="Special purpose"><input type="checkbox" id="z-P_R_1" checked><span class="zname">P-R 1</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-R 2" data-g="Special purpose"><input type="checkbox" id="z-P_R_2" checked><span class="zname">P-R 2</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-C" data-g="Special purpose"><input type="checkbox" id="z-P_C" checked><span class="zname">P-C</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-I" data-g="Special purpose"><input type="checkbox" id="z-P_I" checked><span class="zname">P-I</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="SRR" data-g="Special purpose"><input type="checkbox" id="z-SRR" checked><span class="zname">SRR</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Mixed use</span><span><button type="button" data-act="on" data-g="Mixed use">all</button> <button type="button" data-act="off" data-g="Mixed use">none</button></span></div><label class="zrow" data-z="G-MU" data-g="Mixed use"><input type="checkbox" id="z-G_MU" checked><span class="zname">G-MU</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="I-MU" data-g="Mixed use"><input type="checkbox" id="z-I_MU" checked><span class="zname">I-MU</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="R-MU" data-g="Mixed use"><input type="checkbox" id="z-R_MU" checked><span class="zname">R-MU</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Needs review: special contract zones</span><span><button type="button" data-act="on" data-g="Needs review: special contract zones">all</button> <button type="button" data-act="off" data-g="Needs review: special contract zones">none</button></span></div><label class="zrow" data-z="SCZ" data-g="Needs review: special contract zones"><input type="checkbox" id="z-SCZ" ><span class="zname">SCZ</span><span class="zbar"></span><span class="zn">0</span></label></details>
+      <details class="sec"><summary>Estimates</summary><div class="fields">
+    <label for="storyH">Story height from lidar, m</label><input id="storyH" type="number" min="2.4" max="6" step="0.1" value="3.6">
+    <label for="cov">Assumed lot coverage, %</label><input id="cov" type="number" min="10" max="100" step="5" value="60">
+    <label for="useF" class="wide">Existing building use</label>
+    <select id="useF" class="wide"><option value="all">All parcels</option><option value="res">Residential buildings</option><option value="non">Nonresidential buildings</option></select>
+  </div><p class="note">Stories are estimated as roof height divided by this value. Raise it if two-story buildings show as one. Lot coverage limits how wide a floor can grow; set it from the district's standards.</p></details>
+      <details class="sec"><summary>How this works</summary><div>
+    
+    <ul>
+      <li><b>Zoning.</b> City zoning polygons joined to each parcel at its center point. Defaults follow the districts you listed plus the special purpose and mixed-use districts named in the city's SB 840 information sheet. Special contract zones (SCZ) are off until reviewed.</li>
+      <li><b>Building size.</b> Where the county assessor's improvement records (EPCAD 2027 dump) list a main building on the parcel, its ground-floor, upper-floor, basement and mezzanine areas give the gross area and story count directly. Elsewhere, building outlines and roof height come from FEMA USA Structures, not EPCAD living area, and are matched to parcels by overlap. A building that spans several lots is tested as one building. Gross area is footprint times estimated stories, so basements and partial upper floors are not seen. Where the assessor shows improvements but no outline overlaps, the parcel is marked size unknown. Multiple buildings on a parcel: the largest is tested. Condo and townhome unit parcels can carry the whole development's lot area. The outlines predate the newest construction.</li>
+      <li><b>Addition room.</b> The gap between the building and the code envelope (stories, floor plate, total area), capped by the lot coverage assumption. Setbacks, parking and fire access are not modeled.</li>
+      <li><b>Group B Occupancy.</b> Use comes from the assessor's class codes by building part, but upper floors have no code and take the building's dominant class, so the commercial share inside a building is only approximate. The 35% figure is a ceiling on total area, shown in square feet.</li>
+      <li><b>Not applied.</b> SB 840 exclusions near heavy industrial uses, historic and conditional overlays, deed restrictions, and parcels outside city limits.</li>
+    </ul>
+  </div><p class="note"><a href="https://hoffmanap.github.io/Title18/" target="_blank" rel="noopener">Read the code amendments in detail ↗</a></p></details>
+    </div>
+    <div id="leftDT" hidden>
+    <p class="note">What would a downtown-specific amendment need to allow so existing buildings become eligible? Move the limits and watch the map. Purple parcels are eligible only under the scenario. The area is the downtown core (a fixed box around the central business district); every screened district inside it is included.</p>
+  <div class="presets">
+    <button class="btn" data-p="adopted" type="button">Adopted code</button>
+    <button class="btn" data-p="mod" type="button">3 stories, relaxed size</button>
+    <button class="btn" data-p="rec" type="button">Recommended</button>
+    <button class="btn" data-p="five" type="button">5 stories</button>
+    <button class="btn" data-p="open" type="button">No size caps</button>
+  </div>
+  <details class="sec" open><summary>Scenario limits</summary><div id="sliders"></div>
+  <label class="chk"><input type="checkbox" id="d_reqMix"> Existing nonresidential share must already fit under the cap (no conversion)</label>
+  <p class="note">Off by default: adaptive reuse converts space, so a 100% office building can qualify if it can be converted to the required mix. The conversion needed is totaled below.</p></details>
+  <details class="sec" open><summary>What blocks downtown buildings</summary><div id="dtblock"></div></details>
+  <details class="sec"><summary>Where downtown buildings sit</summary><div id="dtpct"></div><p class="note">Use these as a guide for slider values: setting a limit at the 75th percentile lets about three quarters of buildings pass that test.</p></details>
+</div>
+
+  </aside>
+  <section id="center">
+    <section class="kpis" aria-label="Summary">
+  <div class="kpi"><b id="k1">–</b><span>Parcels in eligible districts</span></div>
+  <div class="kpi"><b id="k2">–</b><span><i style="background:var(--c-vac)"></i>Vacant, eligible for new construction</span></div>
+  <div class="kpi"><b id="k3">–</b><span><i style="background:var(--c-fit)"></i>Buildings within all size limits</span></div>
+  <div class="kpi"><b id="k4">–</b><span><i style="background:var(--c-fail)"></i>Buildings over a limit</span></div>
+  <div class="kpi"><b id="k5">–</b><span>Sq ft of addition room, buildings that fit</span></div>
+</section>
+    <div id="mapwrap">
+  <div id="map" aria-label="Parcel map"></div>
+  <div id="loading">Loading parcels…</div>
+  <div class="zoomhint">Zoom in to see parcel outlines. Click a parcel for its test results.</div>
+  <div class="legend" id="legend"></div>
+  <div id="peek" class="peek" hidden></div>
+  <div class="credit" id="credit"></div>
+  <div class="seg bm" id="bm" role="group" aria-label="Basemap"><button data-b="aerial" aria-pressed="true" type="button">Aerial</button><button data-b="street" aria-pressed="false" type="button">Streets</button><button data-b="none" aria-pressed="false" type="button">None</button></div>
+</div>
+  </section>
+  <aside id="right" aria-label="Results">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-parcel" aria-selected="true" type="button">Parcel</button>
+    <button role="tab" id="t-list" aria-selected="false" type="button">Results list</button>
+  </div>
+  <div class="pane" id="p-parcel"><p class="note">Click a parcel on the map to see which code limits it passes and how much it can still add.</p></div>
+  <div class="pane" id="p-list" hidden></div>
+</aside>
+  <nav id="mtabs" aria-label="Panels"><button id="m-controls" aria-selected="true" type="button">Controls</button><button id="m-parcel" aria-selected="false" type="button">Parcel</button><button id="m-list" aria-selected="false" type="button">Results</button></nav>
+</div>
+
+<style>
+#analysis{flex:1;min-height:0;overflow:auto;background:var(--bg)}
+.an{max-width:760px;margin:0 auto;padding:22px 20px 60px}
+.an h2{font-size:20px;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:34px 0 8px}
+.an h3{font-size:14px;margin:22px 0 4px}
+.an p,.an li{font-size:15px;line-height:1.6;max-width:68ch}
+.an .lead{font-size:17px}
+.an .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:14px 0}
+.an .fig{margin:18px 0}.an .fig svg{width:100%;max-width:560px;height:auto;display:block}
+.an .cap{font-size:12.5px;color:var(--ink2);margin:4px 0 0;max-width:62ch}
+.an table{font-size:13px;margin:10px 0}.an td,.an th{padding:7px 8px;vertical-align:top}.an th{position:static;cursor:default}
+.an .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:baseline}
+.an svg text{font-family:var(--font);fill:var(--ink2)}
+@media (max-width:900px){.an{padding:16px 14px 50px}}
+</style>
+<section id="analysis" hidden aria-label="Analysis"><div class="an" id="anbody"><p class="note">Loading…</p></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const cmp=v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'k':String(Math.round(v));
+const ZONES=["A-1", "A-2", "A-3", "A-3/O", "A-4", "A-M", "A-O", "C-1", "C-2", "C-3", "C-4", "C-5", "C-OP", "G-MU", "I-MU", "P-C", "P-I", "P-R 1", "P-R 2", "PMD", "R-MU", "S-D", "SCZ", "SRR", "U-P"];
+const OCC=["(none)", "Single-family/manufactured", "Multifamily", "Office/services/clinic (Group B-type)", "Retail/wholesale (Group M-type)", "Other nonresidential", "Unclassified"];
+const cfg={mode:'reuse',maxStories:3,maxHeight:35,maxPlate:3000,maxTotal:8000,bCap:35,storyH:3.6,cov:60,use:'all'};
+const hidden={reuse:new Set(),new:new Set(),dt:new Set()};
+let R=[],N=0,MX,MY,FP,H,LOT,ZI,OC,ST,ZON=new Set(),sel=-1,map,layer,vis=[],sortKey=null,sortDir=-1;
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const slug=z=>'z-'+z.replace(/[^A-Za-z0-9]/g,'_');
+
+/* Status codes per parcel: -1 hidden by zone/use filter, 0 no building located, 1 assessor shows improvements but no outline matched, 2 fits all limits, 3 over a limit */
+const IMPROVED='ABEFJLM';
+const improved=i=>IMPROVED.includes((R[i][2]||' ')[0]);
+function ev(i,c){
+  c=c||cfg;
+  const fp=FP[i],h=H[i],lot=LOT[i];
+  if(!(fp>0)) return {built:false};
+  const ep=R[i][18]===1,stories=ep?R[i][17]:Math.max(1,Math.round((h||0)/cfg.storyH)),hft=h*3.28084,gross=ep?R[i][16]:fp*stories,f=[];
+  if(stories>c.maxStories)f.push('stories');
+  if(h>0&&hft>c.maxHeight)f.push('height');
+  if(fp>c.maxPlate)f.push('plate');
+  if(gross>c.maxTotal)f.push('total');
+  const covCap=lot>0?lot*cfg.cov/100:c.maxPlate,plateCap=Math.min(c.maxPlate,Math.max(covCap,fp));
+  const full=Math.min(c.maxTotal,c.maxStories*plateCap);
+  const remain=f.length?0:Math.max(0,Math.round(full-gross));
+  const vert=Math.min(Math.max(0,c.maxStories-stories)*fp,remain);
+  const k=c.bCap/100;
+  return {built:true,ep,stories,hft,gross,fails:f,fits:!f.length,remain,vert,horiz:remain-vert,bNow:k*gross,bFull:k*(gross+remain),resNow:(1-k)*gross,full,plateCap};
+}
+function useOK(i){
+  if(cfg.use==='all')return true;
+  if(!(FP[i]>0))return false;
+  const o=OC[i];
+  return cfg.use==='res'?(o===1||o===2):(o>=3&&o<=5);
+}
+function recompute(){
+  if(cfg.mode==='dt')return recomputeDT();
+  const z={}; let k1=0,k2=0,k3=0,k4=0,k5=0;
+  for(let i=0;i<N;i++){
+    const zn=ZONES[ZI[i]];
+    if(!ZON.has(zn)||!useOK(i)){ST[i]=-1;continue}
+    const e=ev(i); let s=0;
+    s=e.built?(e.fits?2:3):(improved(i)?1:0);
+    ST[i]=s; k1++;
+    if(s===0)k2++; else if(s===2){k3++;k5+=e.remain} else if(s===3)k4++;
+    const o=z[zn]||(z[zn]=[0,0,0]); o[s===2?0:s===3?1:2]++;
+  }
+  $('k1').textContent=fmt(k1);$('k2').textContent=fmt(k2);$('k3').textContent=fmt(k3);$('k4').textContent=fmt(k4);$('k5').textContent=cmp(k5);
+  // zone bars use all-zone counts regardless of toggle
+  const zz={};
+  for(let i=0;i<N;i++){
+    if(!useOK(i))continue;
+    const zn=ZONES[ZI[i]];const e=FP[i]>0?ev(i):null;
+    const o=zz[zn]||(zz[zn]=[0,0,0]);o[!e?2:e.fits?0:1]++;
+  }
+  const mx=Math.max(1,...Object.values(zz).map(a=>a[0]+a[1]+a[2]));
+  document.querySelectorAll('.zrow').forEach(r=>{
+    const a=zz[r.dataset.z]||[0,0,0],t=a[0]+a[1]+a[2];
+    r.querySelector('.zn').textContent=fmt(t);
+    const w=v=>Math.max(v?2:0,v/mx*100);
+    r.querySelector('.zbar').innerHTML=`<i style="width:${w(a[0])}%;background:var(--c-fit)"></i><i style="width:${w(a[1])}%;background:var(--c-fail)"></i><i style="width:${w(a[2])}%;background:var(--c-none)"></i>`;
+  });
+  buildLegend(); layer.paint(); if(!$('p-list').hidden)buildList(); if(sel>=0)showParcel(sel);
+}
+function legendDefs(){
+  if(cfg.mode==='dt')return DTLEG;
+  return cfg.mode==='reuse'
+   ?[{k:'fit',l:'Fits all limits',c:'--c-fit',t:s=>s===2},{k:'fail',l:'Over a limit',c:'--c-fail',t:s=>s===3},{k:'unk',l:'Improved, size unknown',c:'--c-none',t:s=>s===1},{k:'none',l:'No building located',c:'--c-vac',t:s=>s===0}]
+   :[{k:'vac',l:'Vacant parcel',c:'--c-vac',t:s=>s===0},{k:'bld',l:'Has a building (redevelopment)',c:'--c-none',t:s=>s>=1}];
+}
+function buildLegend(){
+  const defs=legendDefs(),cnt=defs.map(()=>0);
+  for(let i=0;i<N;i++){const s=ST[i];if(s<0)continue;defs.forEach((d,j)=>{if(d.t(s))cnt[j]++})}
+  $('legend').innerHTML=defs.map((d,j)=>`<button type="button" data-k="${d.k}" aria-pressed="${!hidden[cfg.mode].has(d.k)}"><i style="background:var(${d.c})"></i>${d.l}<em>${fmt(cnt[j])}</em></button>`).join('');
+  $('legend').querySelectorAll('button').forEach(b=>b.onclick=()=>{const s=hidden[cfg.mode];s.has(b.dataset.k)?s.delete(b.dataset.k):s.add(b.dataset.k);buildLegend();layer.paint();if(!$('p-list').hidden)buildList()});
+}
+function colorFor(s){
+  const d=legendDefs().find(d=>d.t(s));
+  return d&&!hidden[cfg.mode].has(d.k)?d.c:null;
+}
+
+/* ---------- canvas layer ---------- */
+const ringCache=new Map();
+function ring(i){
+  let r=ringCache.get(i);if(r)return r;
+  const p=R[i][14].split(',').map(Number),n=p.length/2,o=new Float64Array(p.length);
+  let x=0,y=0;
+  for(let k=0;k<n;k++){x+=p[2*k];y+=p[2*k+1];const lon=x*1e-5,lat=y*1e-5;o[2*k]=(lon+180)/360;o[2*k+1]=.5-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))/(2*Math.PI)}
+  ringCache.set(i,o);return o;
+}
+const PL=L.Layer.extend({
+  onAdd(m){this._m=m;this.c=L.DomUtil.create('canvas','pc leaflet-zoom-hide');m.getPanes().overlayPane.appendChild(this.c);m.on('moveend zoomend resize viewreset',this.rd,this);this.rd()},
+  onRemove(m){this.c.remove();m.off('moveend zoomend resize viewreset',this.rd,this)},
+  rd(){
+    const m=this._m,s=m.getSize(),pad=Math.round(Math.max(s.x,s.y)*.35),dpr=window.devicePixelRatio||1;
+    this.pad=pad;this.c.width=(s.x+2*pad)*dpr;this.c.height=(s.y+2*pad)*dpr;
+    this.c.style.width=(s.x+2*pad)+'px';this.c.style.height=(s.y+2*pad)+'px';this.dpr=dpr;
+    L.DomUtil.setPosition(this.c,m.containerPointToLayerPoint([-pad,-pad]));
+    this.paint();
+  },
+  paint(){
+    const m=this._m,ctx=this.c.getContext('2d'),dpr=this.dpr,z=m.getZoom(),sc=256*Math.pow(2,z);
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,this.c.width,this.c.height);
+    if(!N)return;
+    const org=m.getPixelOrigin(),tl=m.containerPointToLayerPoint([-this.pad,-this.pad]),ox=org.x+tl.x,oy=org.y+tl.y;
+    // canvas px = world px - (pixelOrigin + topleftLayerPoint)
+    const W=this.c.width/dpr,Hh=this.c.height/dpr,cs=getComputedStyle(document.documentElement);
+    const cols={};['--c-vac','--c-fit','--c-fail','--c-none','--c-new'].forEach(v=>cols[v]=cs.getPropertyValue(v).trim());
+    this.sc=sc;this.ox=ox;this.oy=oy;
+    const rad=z<=11?1.3:z<=12?1.7:z<=13?2.2:z<=14?3:z<=15?4:4;
+    const poly=z>=16;vis=[];
+    const groups={};
+    for(let i=0;i<N;i++){
+      const s=ST[i];if(s<0)continue;const c=colorFor(s);if(!c)continue;
+      const x=MX[i]*sc-ox,y=MY[i]*sc-oy;
+      if(x<-20||y<-20||x>W+20||y>Hh+20)continue;
+      (groups[c]||(groups[c]=[])).push(i);vis.push(i);
+    }
+    for(const c in groups){
+      ctx.fillStyle=cols[c];ctx.strokeStyle=cols[c];
+      if(poly){
+        ctx.globalAlpha=BM==='aerial'?.34:.42;ctx.beginPath();
+        for(const i of groups[c]){const r=ring(i);for(let k=0;k<r.length;k+=2){const x=r[k]*sc-ox,y=r[k+1]*sc-oy;k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}
+        ctx.fill();ctx.globalAlpha=1;if(BM==='aerial'){ctx.save();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=3;ctx.stroke();ctx.restore()}ctx.lineWidth=BM==='aerial'?1.6:1;ctx.stroke();
+      }else{
+        ctx.globalAlpha=z<=11?.7:.85;
+        if(rad<2.5){for(const i of groups[c])ctx.fillRect(MX[i]*sc-ox-rad,MY[i]*sc-oy-rad,rad*2,rad*2)}
+        else{ctx.beginPath();for(const i of groups[c]){const x=MX[i]*sc-ox,y=MY[i]*sc-oy;ctx.moveTo(x+rad,y);ctx.arc(x,y,rad,0,6.2832)}ctx.fill()}
+        ctx.globalAlpha=1;
+      }
+    }
+    if(sel>=0){
+      ctx.strokeStyle=BM==='aerial'?'#ffffff':cs.getPropertyValue('--ink').trim();ctx.lineWidth=2.5;if(BM==='aerial'){ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4}
+      if(poly){const r=ring(sel);ctx.beginPath();for(let k=0;k<r.length;k+=2){const x=r[k]*sc-ox,y=r[k+1]*sc-oy;k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.stroke()}
+      else{ctx.beginPath();ctx.arc(MX[sel]*sc-ox,MY[sel]*sc-oy,9,0,6.2832);ctx.stroke()}
+      ctx.shadowBlur=0;
+    }
+  },
+  hit(pt){ // pt: container point
+    const m=this._m;if(!this.sc)return -1;
+    const lp=m.containerPointToLayerPoint(pt),tl=m.containerPointToLayerPoint([-this.pad,-this.pad]);
+    const cx=lp.x-tl.x,cy=lp.y-tl.y,sc=this.sc;let best=-1,bd=Infinity;
+    const poly=m.getZoom()>=16;
+    for(const i of vis){
+      const dx=MX[i]*sc-this.ox-cx,dy=MY[i]*sc-this.oy-cy,d=dx*dx+dy*dy;
+      if(poly&&d<160000){const r=ring(i);let ins=false;
+        for(let a=0,b=r.length/2-1;a<r.length/2;b=a++){const xa=r[2*a]*sc-this.ox,ya=r[2*a+1]*sc-this.oy,xb=r[2*b]*sc-this.ox,yb=r[2*b+1]*sc-this.oy;
+          if((ya>cy)!==(yb>cy)&&cx<(xb-xa)*(cy-ya)/(yb-ya)+xa)ins=!ins}
+        if(ins)return i}
+      if(d<bd){bd=d;best=i}
+    }
+    return bd<=14*14?best:-1;
+  }
+});
+
+/* ---------- parcel card ---------- */
+function statusBadge(i){
+  const s=ST[i];const d=legendDefs().find(d=>d.t(s));
+  return d?`<span class="badge"><i style="background:var(${d.c})"></i>${d.l}</span>`:'';
+}
+function showParcel(i){
+  if(cfg.mode==='dt'){showParcelDT(i);return}
+  sel=i;const r=R[i],e=ev(i),zn=ZONES[ZI[i]];
+  const tab=n=>{$('t-parcel').setAttribute('aria-selected',n==='parcel');$('t-list').setAttribute('aria-selected',n==='list');$('p-parcel').hidden=n!=='parcel';$('p-list').hidden=n!=='list'};
+  tab('parcel');
+  let h=`<div class="card"><h3>${r[5]||'No situs address'}</h3><div class="sub">Parcel ${r[0]}${r[19]?' · EPCAD ID '+r[19]:''} · ${zn} · ${fmt(r[3])} sq ft lot${r[4]?` · assessor year ${r[4]}`:''} · assessor code ${r[2]||'n/a'}</div>`;
+  h+=`<div class="k">New construction</div><div class="callout"><span class="ok">✓ Zoning allows 3 or more units</span> (${zn}). Only zoning applies to a new build.${e.built?' This parcel has a building today, so new construction means redevelopment.':''}</div>`;
+  h+=`<div class="k">Adaptive reuse</div>`;
+  if(!e.built){h+=improved(i)?`<div class="callout"><b>Size unknown.</b> The county assessor codes this parcel as improved (${r[2]}), but no building outline of 300 sq ft or more overlaps it. It may be a recent, small or demolished structure, so the size tests can't run. The assessor's 2027 improvement records have no main-building area for it either.</div>`:`<div class="callout">No building outline overlaps this parcel and the assessor code (${r[2]||'none'}) is not an improved-property code, so it reads as vacant or exempt land.</div>`}
+  else{
+    const row=(name,val,lim,ok,unit='')=>`<tr><td>${name}</td><td class="n">${val}${unit}</td><td class="n">≤ ${lim}${unit}</td><td class="${ok?'ok':'bad'}">${ok?'✓ Pass':'✕ Over'}</td></tr>`;
+    h+=`<table class="tests"><tr><th>Test</th><th class="n">Building</th><th class="n">Limit</th><th></th></tr>`
+      +row(e.ep?'Stories (assessor)':'Stories (estimated)',e.stories,cfg.maxStories,!e.fails.includes('stories'))
+      +row('Height',H[i]>0?fmt(e.hft):'n/a',cfg.maxHeight,!e.fails.includes('height'),H[i]>0?' ft':'')
+      +row('Floor plate',fmt(FP[i]),fmt(cfg.maxPlate),!e.fails.includes('plate'),' sf')
+      +row('Total area',fmt(e.gross),fmt(cfg.maxTotal),!e.fails.includes('total'),' sf')+`</table>`;
+    if(e.fits){
+      h+=`<div class="k">Room to add</div><div class="callout"><b>${fmt(e.remain)} sq ft</b> remaining under the code envelope${e.remain?`: about ${fmt(e.vert)} sf by adding floors on the current plate and ${fmt(e.horiz)} sf by widening floors.`:'.'}<br><span style="color:var(--ink2)">Envelope caps at ${fmt(e.full)} sf here (${fmt(e.plateCap)} sf plate, limited by the ${cfg.cov}% lot coverage assumption). Setbacks and parking are not checked.</span></div>`;
+    }else h+=`<div class="callout">Over the limit${e.fails.length>1?'s':''}: ${e.fails.map(x=>({stories:'stories',height:'height',plate:'floor plate',total:'total area'}[x])).join(', ')}. Not eligible as built.</div>`;
+    // Group B
+    const mixTxt=r[13]?r[13].split(';').map(p=>{const [c,a]=p.split(':');return `${OCC[+c]} ${fmt(+a)} sf`}).join('; '):'';
+    h+=`<div class="k">Group B Occupancy split</div>`;
+    const o=OC[i];
+    let msg='';
+    if(o===1||o===2)msg=`Residential today. Up to <b>${fmt(e.bNow)} sf</b> of Group B Occupancy could be added or converted (${cfg.bCap}% of ${fmt(e.gross)} sf)${e.fits&&e.remain?`, or <b>${fmt(e.bFull)} sf</b> at full build-out`:''}.`;
+    else if(o===3)msg=`Office, service or clinic use, the closest match to Group B Occupancy. After conversion at least <b>${fmt(e.resNow)} sf</b> (${100-cfg.bCap}%) must be residential, leaving up to ${fmt(e.bNow)} sf of Group B.`;
+    else if(o===4)msg=`Retail or wholesale use, which is normally Group M, not Group B Occupancy. It would need to become residential or be reclassified as Group B Occupancy, with at least ${fmt(e.resNow)} sf residential.`;
+    else if(o===5)msg=`Other nonresidential use (${r[13]?'see mix below':'assembly, education, industrial or institutional'}). Only one nonresidential type, Group B Occupancy, is allowed, so other occupancies would have to be converted.`;
+    else msg=`Use is unclassified in the footprint data, so the current split is unknown.`;
+    h+=`<div class="callout">${msg}</div>`;
+    h+=`<p class="note">Main building: ${OCC[o]}, ${fmt(FP[i])} sf footprint. ${r[15]>1?`The main building spans ${r[15]} parcels, so the tests use its whole footprint. `:''}${r[12]>1?`${r[12]} buildings touch the parcel; the largest is tested (others add ${fmt(r[11])} sf of footprint). Mix: ${mixTxt}.`:'One building outline found.'}</p>`;
+  }
+  $('p-parcel').innerHTML=h+'</div>';
+  const pk=$('peek');pk.hidden=false;
+  pk.innerHTML=`<span><b>${r[5]||r[0]}</b><br>${statusBadge(i)}</span><button class="btn" id="peekgo" type="button">Details</button>`;
+  $('peekgo').onclick=()=>$('right').scrollIntoView({behavior:'smooth',block:'start'});
+  layer.paint();
+}
+
+/* ---------- results list ---------- */
+function rowsNow(){
+  const a=[];
+  for(let i=0;i<N;i++){const s=ST[i];if(s<0)continue;const c=colorFor(s);if(!c)continue;a.push(i)}
+  return a;
+}
+function buildList(){
+  if(cfg.mode==='dt')return buildListDT();
+  const idx=rowsNow();const reuse=cfg.mode==='reuse';
+  const E=new Map();if(reuse)for(const i of idx)E.set(i,ev(i));
+  const key=sortKey||(reuse?'remain':'lot');
+  const val=i=>{const e=E.get(i)||{};return key==='remain'?(e.fits?e.remain:-1):key==='lot'?LOT[i]:key==='gross'?(e.gross||0):key==='addr'?R[i][5]:key==='zone'?ZONES[ZI[i]]:LOT[i]};
+  idx.sort((a,b)=>{const x=val(a),y=val(b);return (x>y?1:x<y?-1:0)*sortDir});
+  const top=idx.slice(0,250);
+  const th=(k,l,n)=>`<th data-k="${k}" class="${n?'n':''}">${l}${key===k?(sortDir<0?' ↓':' ↑'):''}</th>`;
+  let h=`<div class="tools"><span>${fmt(idx.length)} parcels shown${idx.length>250?', first 250 listed':''}</span><button class="btn" id="copycsv" type="button">Copy CSV</button></div><table class="rows"><thead><tr>${th('addr','Address')}${th('zone','Zone')}${reuse?th('gross','Area sf',1)+th('remain','Room sf',1):th('lot','Lot sf',1)}</tr></thead><tbody>`;
+  for(const i of top){const e=E.get(i)||{};
+    h+=`<tr data-i="${i}"><td>${R[i][5]||R[i][0]}</td><td>${ZONES[ZI[i]]}</td>`+(reuse?`<td class="n">${e.built?fmt(e.gross):'–'}</td><td class="n">${e.fits?fmt(e.remain):'–'}</td>`:`<td class="n">${fmt(LOT[i])}</td>`)+`</tr>`}
+  $('p-list').innerHTML=h+'</tbody></table>';
+  $('p-list').querySelectorAll('th').forEach(t=>t.onclick=()=>{if(sortKey===t.dataset.k)sortDir*=-1;else{sortKey=t.dataset.k;sortDir=t.dataset.k==='addr'||t.dataset.k==='zone'?1:-1}buildList()});
+  $('p-list').querySelectorAll('tbody tr').forEach(t=>t.onclick=()=>{const i=+t.dataset.i;map.setView([R[i][7],R[i][6]],17);focusParcel(i)});
+  $('copycsv').onclick=()=>{
+    const hd='pidn,address,zone,lot_sf,assessor_code,year_built,main_building_use,buildings,footprint_sf,height_ft,est_stories,est_gross_sf,fits_limits,failing_tests,room_to_add_sf,max_group_b_sf_now,lon,lat';
+    const ls=idx.map(i=>{const e=ev(i),r=R[i];return [r[0],'"'+(r[5]||'')+'"',ZONES[ZI[i]],r[3],r[2],r[4]||'',e.built?'"'+OCC[OC[i]]+'"':'',r[12],e.built?r[8]:'',e.built&&r[9]?Math.round(e.hft):'',e.built?e.stories:'',e.built?Math.round(e.gross):'',e.built?e.fits:'',e.built?e.fails.join('|'):'',e.built&&e.fits?e.remain:'',e.built?Math.round(e.bNow):'',r[6],r[7]].join(',')});
+    const txt=hd+'\n'+ls.join('\n');
+    const b=$('copycsv');
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{b.textContent='Copied '+fmt(ls.length)+' rows'},()=>{b.textContent='Copy blocked here';});
+  };
+}
+
+/* ---------- downtown scenario ---------- */
+const CODE={maxStories:3,maxHeight:35,maxPlate:3000,maxTotal:8000,bCap:35};
+const PRESETS={adopted:{...CODE},mod:{maxStories:3,maxHeight:45,maxPlate:10000,maxTotal:30000,bCap:35},rec:{maxStories:3,maxHeight:45,maxPlate:8000,maxTotal:24000,bCap:35},five:{maxStories:5,maxHeight:65,maxPlate:15000,maxTotal:60000,bCap:35},open:{maxStories:3,maxHeight:45,maxPlate:40000,maxTotal:150000,bCap:35}};
+const dcfg={...PRESETS.mod,reqMix:false};
+const SLD=[['maxStories','Max stories, basement included',1,12,1,v=>v],['maxHeight','Max height, ft',20,200,5,v=>v+' ft'],['maxPlate','Max floor plate, sq ft',1000,40000,500,v=>fmt(v)],['maxTotal','Max total area, sq ft',2000,150000,1000,v=>fmt(v)],['bCap','Max nonresidential (Group B Occupancy), % of total area',0,100,5,v=>v+'%']];
+const DT_BOX=[[31.748,-106.505],[31.772,-106.470]];
+let INDT,DST,GB,lastMode='reuse',BM='aerial';
+const DTLEG=[{k:'both',l:'Eligible under adopted code',c:'--c-fit',t:s=>s===2},{k:'new',l:'Eligible only under scenario',c:'--c-new',t:s=>s===3},{k:'no',l:'Not eligible under scenario',c:'--c-fail',t:s=>s===4},{k:'unk',l:'Improved, size unknown',c:'--c-none',t:s=>s===1},{k:'vac',l:'No building located',c:'--c-vac',t:s=>s===0}];
+const NAMES={stories:'Stories',height:'Height',plate:'Floor plate',total:'Total area'};
+function nrShare(i){ // share of gross area in nonresidential classes 3-5, -1 if unknown
+  const m=R[i][13];let nr=0,all=0;
+  if(m)for(const p of m.split(';')){const [c,a]=p.split(':');const v=+a;if(+c>=1&&+c<=5){all+=v;if(+c>=3)nr+=v}}
+  else{const o=OC[i];if(o>=1&&o<=5)return o>=3?1:0}
+  return all>0?nr/all:-1;
+}
+function evDT(i){
+  const e0=ev(i,CODE),e1=ev(i,dcfg);
+  if(!e1.built)return {built:false};
+  const sh=nrShare(i),mixFail=dcfg.reqMix&&sh>dcfg.bCap/100+1e-9;
+  const fails=e1.fails.slice();if(mixFail)fails.push('mix');
+  const fit1=!fails.length,conv=fit1&&sh>0?Math.max(0,(sh-dcfg.bCap/100)*e1.gross):0;
+  return {built:true,e0,e1,sh,fails,fit0:e0.fits,fit1,conv};
+}
+function pctl(a,p){if(!a.length)return 0;a=a.slice().sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(a.length*p))]}
+function recomputeDT(){
+  let n=0,nb=0,a0=0,a1=0,nw=0,lost=0,room=0,conv=0;
+  const over0={stories:0,height:0,plate:0,total:0},over1={stories:0,height:0,plate:0,total:0,mix:0},only1={stories:0,height:0,plate:0,total:0,mix:0};
+  const mt={stories:[],height:[],plate:[],gross:[]};
+  for(let i=0;i<N;i++){
+    if(!INDT[i]){ST[i]=-1;continue}
+    n++;const d=evDT(i);let s;
+    if(!d.built){s=improved(i)?1:0}
+    else{
+      nb++;s=d.fit1?(d.fit0?2:3):4;
+      if(d.fit0)a0++;if(d.fit1){a1++;room+=d.e1.remain;conv+=d.conv}
+      if(d.fit1&&!d.fit0)nw++;if(d.fit0&&!d.fit1)lost++;
+      d.e0.fails.forEach(f=>over0[f]++);d.fails.forEach(f=>over1[f]++);
+      if(d.fails.length===1)only1[d.fails[0]]++;
+      mt.stories.push(d.e1.stories);if(d.e1.hft>0)mt.height.push(d.e1.hft);mt.plate.push(FP[i]);mt.gross.push(d.e1.gross);
+    }
+    ST[i]=s;
+  }
+  DST={n,nb,a0,a1,nw,lost,room,conv};
+  const K=(id,c,txt,v)=>{$(id).textContent=v;$(id).nextElementSibling.innerHTML=(c?`<i style="background:var(${c})"></i>`:'')+txt};
+  K('k1',null,'Downtown parcels screened',fmt(n));
+  K('k2','--c-fit','Buildings eligible under the adopted code',fmt(a0));
+  K('k3','--c-new','Buildings eligible under this scenario',fmt(a1));
+  K('k4','--c-new',lost?`Gained under scenario (${fmt(lost)} lost)`:'Gained under scenario',(nw>=0?'+':'')+fmt(nw));
+  K('k5',null,'Sq ft of addition room under the scenario'+(conv?`; ${fmt(conv)} sf to convert to residential`:''),cmp(room));
+  const rw=(k,l)=>`<tr><td>${l}</td><td class="n">${fmt(over0[k]||0)}</td><td class="n">${fmt(over1[k]||0)}</td><td class="n">${fmt(only1[k]||0)}</td></tr>`;
+  $('dtblock').innerHTML=`<table class="mini"><tr><th>Limit</th><th class="n">Over, adopted</th><th class="n">Over, scenario</th><th class="n">Only blocker</th></tr>${rw('stories','Stories')}${rw('height','Height')}${rw('plate','Floor plate')}${rw('total','Total area')}${dcfg.reqMix?rw('mix','Mix'):''}</table><p class="note">Of ${fmt(nb)} downtown buildings with a known size. "Only blocker" counts buildings that fail just that one limit under the scenario, so loosening it alone would make them eligible.</p>`;
+  const pr=(l,a,f)=>`<tr><td>${l}</td><td class="n">${f(pctl(a,.5))}</td><td class="n">${f(pctl(a,.75))}</td><td class="n">${f(pctl(a,.9))}</td></tr>`;
+  $('dtpct').innerHTML=`<table class="mini"><tr><th>Metric</th><th class="n">Median</th><th class="n">75th</th><th class="n">90th</th></tr>${pr('Stories',mt.stories,fmt)}${pr('Height, ft',mt.height,fmt)}${pr('Floor plate, sf',mt.plate,fmt)}${pr('Total area, sf',mt.gross,fmt)}</table>`;
+  buildLegend();layer.paint();if(!$('p-list').hidden)buildList();if(sel>=0&&ST[sel]>=0)showParcel(sel);
+}
+function showParcelDT(i){
+  sel=i;const r=R[i],d=evDT(i),zn=ZONES[ZI[i]];
+  $('t-parcel').setAttribute('aria-selected',true);$('t-list').setAttribute('aria-selected',false);$('p-parcel').hidden=false;$('p-list').hidden=true;
+  let h=`<div class="card"><h3>${r[5]||'No situs address'}</h3><div class="sub">Parcel ${r[0]}${r[19]?' · EPCAD ID '+r[19]:''} · ${zn} · ${fmt(r[3])} sq ft lot · assessor code ${r[2]||'n/a'}</div><div>${statusBadge(i)}</div>`;
+  if(!d.built){h+=`<div class="callout">${improved(i)?'Improved per the assessor, but no building size is available, so the size tests cannot run.':'No building located, so this reads as vacant land. Zoning is the only test for new construction.'}</div>`}
+  else{
+    const cell=(ok,lim,u='')=>`<td class="n ${ok?'ok':'bad'}">${ok?'✓':'✕'} ≤ ${lim}${u}</td>`;
+    const e0=d.e0,e1=d.e1,hft=e1.hft;
+    h+=`<table class="tests"><tr><th>Test</th><th class="n">Building</th><th class="n">Adopted</th><th class="n">Scenario</th></tr>`
+     +`<tr><td>${e1.ep?'Stories (assessor)':'Stories (est.)'}</td><td class="n">${e1.stories}</td>${cell(!e0.fails.includes('stories'),CODE.maxStories)}${cell(!e1.fails.includes('stories'),dcfg.maxStories)}</tr>`
+     +`<tr><td>Height</td><td class="n">${hft>0?fmt(hft)+' ft':'n/a'}</td>${cell(!e0.fails.includes('height'),CODE.maxHeight)}${cell(!e1.fails.includes('height'),dcfg.maxHeight)}</tr>`
+     +`<tr><td>Floor plate</td><td class="n">${fmt(FP[i])} sf</td>${cell(!e0.fails.includes('plate'),fmt(CODE.maxPlate))}${cell(!e1.fails.includes('plate'),fmt(dcfg.maxPlate))}</tr>`
+     +`<tr><td>Total area</td><td class="n">${fmt(e1.gross)} sf</td>${cell(!e0.fails.includes('total'),fmt(CODE.maxTotal))}${cell(!e1.fails.includes('total'),fmt(dcfg.maxTotal))}</tr></table>`;
+    h+=`<div class="k">What this building needs</div><div class="callout">At least <b>${e1.stories}</b> stories${hft>0?`, <b>${fmt(Math.ceil(hft))} ft</b> height`:''}, a <b>${fmt(FP[i])} sf</b> floor plate and <b>${fmt(e1.gross)} sf</b> total area.</div>`;
+    h+=d.fit1?`<div class="callout"><span class="ok">✓ Eligible under the scenario.</span> About ${fmt(e1.remain)} sf of addition room remains.</div>`:`<div class="callout"><span class="bad">✕ Not eligible under the scenario:</span> over ${d.fails.map(f=>f==='mix'?'the nonresidential mix':NAMES[f].toLowerCase()).join(', ')}.</div>`;
+    const sh=d.sh;
+    h+=`<div class="k">Occupancy mix</div><div class="callout">${sh<0?'Use is unclassified, so the current mix is unknown.':`Today about <b>${Math.round(sh*100)}%</b> nonresidential (${OCC[OC[i]]} main building). The scenario allows ${dcfg.bCap}% nonresidential, so ${sh*100>dcfg.bCap?`about <b>${fmt((sh-dcfg.bCap/100)*e1.gross)} sf</b> would convert to residential.`:'no conversion is needed.'}`}</div>`;
+    h+=`<p class="note">Use comes from the assessor's class codes by building part. Upper floors have no code and take the building's dominant class, so the split is approximate.</p>`;
+  }
+  $('p-parcel').innerHTML=h+'</div>';
+  const pk=$('peek');pk.hidden=false;
+  pk.innerHTML=`<span><b>${r[5]||r[0]}</b><br>${statusBadge(i)}</span><button class="btn" id="peekgo" type="button">Details</button>`;
+  $('peekgo').onclick=()=>$('right').scrollIntoView({behavior:'smooth',block:'start'});
+  layer.paint();
+}
+function buildListDT(){
+  const idx=rowsNow(),D=new Map();for(const i of idx)D.set(i,evDT(i));
+  const key=sortKey||'gross',val=i=>{const d=D.get(i);return key==='gross'?(d.built?d.e1.gross:-1):key==='addr'?(R[i][5]||''):key==='st'?ST[i]:0};
+  idx.sort((a,b)=>{const x=val(a),y=val(b);return (x>y?1:x<y?-1:0)*sortDir});
+  const lab=i=>{const d=DTLEG.find(d=>d.t(ST[i]));return d?d.l.replace('Eligible under adopted code','Adopted').replace('Eligible only under scenario','Scenario only').replace('Not eligible under scenario','Not eligible'):''};
+  const th=(k,l,n)=>`<th data-k="${k}" class="${n?'n':''}">${l}${key===k?(sortDir<0?' ↓':' ↑'):''}</th>`;
+  let h=`<div class="tools"><span>${fmt(idx.length)} parcels shown${idx.length>250?', first 250 listed':''}</span><button class="btn" id="copycsv" type="button">Copy CSV</button></div><table class="rows"><thead><tr>${th('addr','Address')}${th('gross','Area sf',1)}${th('st','Status')}</tr></thead><tbody>`;
+  for(const i of idx.slice(0,250)){const d=D.get(i);h+=`<tr data-i="${i}"><td>${R[i][5]||R[i][0]}</td><td class="n">${d.built?fmt(d.e1.gross):'–'}</td><td>${lab(i)}${d.built&&!d.fit1?': '+d.fails.join(', '):''}</td></tr>`}
+  $('p-list').innerHTML=h+'</tbody></table>';
+  $('p-list').querySelectorAll('th').forEach(t=>t.onclick=()=>{if(sortKey===t.dataset.k)sortDir*=-1;else{sortKey=t.dataset.k;sortDir=t.dataset.k==='addr'?1:-1}buildList()});
+  $('p-list').querySelectorAll('tbody tr').forEach(t=>t.onclick=()=>{const i=+t.dataset.i;map.setView([R[i][7],R[i][6]],18);focusParcel(i)});
+  $('copycsv').onclick=()=>{
+    const hd='pidn,address,zone,lot_sf,stories,height_ft,floor_plate_sf,gross_sf,eligible_adopted,eligible_scenario,scenario_fails,nonres_share,lon,lat';
+    const ls=idx.map(i=>{const d=D.get(i),r=R[i];return [r[0],'"'+(r[5]||'')+'"',ZONES[ZI[i]],r[3],d.built?d.e1.stories:'',d.built&&d.e1.hft>0?Math.round(d.e1.hft):'',d.built?r[8]:'',d.built?Math.round(d.e1.gross):'',d.built?d.fit0:'',d.built?d.fit1:'',d.built?d.fails.join('|'):'',d.built&&d.sh>=0?d.sh.toFixed(2):'',r[6],r[7]].join(',')});
+    const txt=hd+'\n'+ls.join('\n'),b=$('copycsv');
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{b.textContent='Copied '+fmt(ls.length)+' rows'},()=>{b.textContent='Copy blocked here'});
+  };
+}
+const KPI0=[];let curView='main';
+function setView(v){
+  const dt=v==='dt',an=v==='an';
+  $('v-main').setAttribute('aria-pressed',v==='main');$('v-dt').setAttribute('aria-pressed',dt);$('v-an').setAttribute('aria-pressed',an);
+  $('analysis').hidden=!an;$('app').hidden=an;
+  $('ftoggle').hidden=an;$('pathseg').hidden=dt||an;
+  if(an){curView='an';if(N)buildAnalysis();$('analysis').scrollTop=0;window.scrollTo(0,0);return}
+  if(dt&&cfg.mode!=='dt'){lastMode=cfg.mode;document.querySelectorAll('.kpi span').forEach((s,j)=>KPI0[j]=s.innerHTML)}
+  if(!dt&&cfg.mode==='dt'){document.querySelectorAll('.kpi span').forEach((s,j)=>s.innerHTML=KPI0[j])}
+  const was=curView;curView=v;
+  cfg.mode=dt?'dt':lastMode;sortKey=null;sortDir=-1;sel=-1;$('peek').hidden=true;
+  $('leftMain').hidden=dt;$('leftDT').hidden=!dt;
+  $('ftoggle').textContent=dt?'Scenario parameters':'Filters and code limits';
+  $('p-parcel').innerHTML='<p class="note">Click a parcel to compare it against the adopted code and your scenario.</p>';
+  setTimeout(()=>map.invalidateSize(),30);
+  if(dt)map.fitBounds(DT_BOX);else if(GB)map.fitBounds(GB);
+  if(N)recompute();
+}
+function buildSliders(){
+  $('sliders').innerHTML=SLD.map(([k,l,mn,mx,st,f])=>`<div class="sl"><label for="d_${k}">${l}<output id="o_${k}"></output></label><input type="range" id="d_${k}" min="${mn}" max="${mx}" step="${st}"></div>`).join('');
+  SLD.forEach(([k,,,,,f])=>{const el=$('d_'+k);el.value=dcfg[k];$('o_'+k).textContent=f(dcfg[k]);el.addEventListener('input',()=>{document.querySelectorAll('.presets .btn').forEach(b=>b.classList.remove('on'));dcfg[k]=+el.value;$('o_'+k).textContent=f(dcfg[k]);if(N)recomputeDT()})});
+}
+function applyPreset(p){Object.assign(dcfg,PRESETS[p]);document.querySelectorAll('.presets .btn').forEach(b=>b.classList.toggle('on',b.dataset.p===p));SLD.forEach(([k,,,,,f])=>{$('d_'+k).value=dcfg[k];$('o_'+k).textContent=f(dcfg[k])});if(N)recomputeDT()}
+buildSliders();
+document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>applyPreset(b.dataset.p));
+$('d_reqMix').addEventListener('input',()=>{dcfg.reqMix=$('d_reqMix').checked;if(N)recomputeDT()});
+$('v-main').onclick=()=>setView('main');$('v-dt').onclick=()=>setView('dt');$('v-an').onclick=()=>setView('an');
+
+/* ---------- analysis ---------- */
+const REC={s:3,h:45,p:8000,g:24000};
+function anItems(){
+  const a=[];
+  for(let i=0;i<N;i++){if(!INDT[i]||!(FP[i]>0))continue;const e=ev(i,CODE);a.push({i,st:e.stories,h:H[i]>0?e.hft:0,p:FP[i],g:e.gross,occ:OC[i],sh:nrShare(i)})}
+  return a;
+}
+const okc=(b,c)=>b.st<=c.s&&(b.h<=0||b.h<=c.h)&&b.p<=c.p&&b.g<=c.g;
+const cnt=(a,c)=>a.reduce((n,b)=>n+(okc(b,c)?1:0),0);
+const pc=(a,b)=>b?Math.round(100*a/b)+'%':'–';
+function svgBars(rows,o){ // vertical bars: rows [{l,v,c}]
+  const W=420,Ht=o.h||230,L=40,Rr=8,T=22,Bm=40,n=rows.length,bw=(W-L-Rr)/n,mx=o.max||Math.max(...rows.map(r=>r.v));
+  const y=v=>T+(Ht-T-Bm)*(1-v/mx);let s=`<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${o.label}">`;
+  for(let k=0;k<=4;k++){const v=mx*k/4,yy=y(v);s+=`<line x1="${L}" x2="${W-Rr}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-5}" y="${yy+4}" font-size="10" text-anchor="end">${fmt(v)}</text>`}
+  rows.forEach((r,k)=>{const x=L+k*bw+bw*.12,w=bw*.76;s+=`<path d="M${x},${y(0)}V${y(r.v)+3}Q${x},${y(r.v)} ${x+3},${y(r.v)}H${x+w-3}Q${x+w},${y(r.v)} ${x+w},${y(r.v)+3}V${y(0)}Z" fill="var(${r.c})"><title>${r.l}: ${fmt(r.v)}</title></path><text x="${x+w/2}" y="${y(r.v)-4}" font-size="10" text-anchor="middle" style="fill:var(--ink)">${fmt(r.v)}</text><text x="${x+w/2}" y="${Ht-Bm+14}" font-size="10" text-anchor="middle">${r.l}</text>`});
+  return s+`<text x="${(L+W)/2}" y="${Ht-6}" font-size="11" text-anchor="middle">${o.x}</text></svg>`;
+}
+function svgHBars(groups,o){ // groups [{l,bars:[{v,c,t}]}]
+  const W=480,rh=15,gap=14,L=162,Rr=100,T=6;let Ht=T+groups.length*(o.per*rh+gap)+4;const mx=o.max;
+  let s=`<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${o.label}">`,y=T;
+  groups.forEach(g=>{s+=`<text x="${L-8}" y="${y+rh*o.per/2+4}" font-size="12" text-anchor="end" style="fill:var(--ink)">${g.l}</text>`;
+    g.bars.forEach((b,k)=>{const w=Math.max(b.v?2:0,(W-L-Rr)*b.v/mx),yy=y+k*rh;s+=`<rect x="${L}" y="${yy}" width="${w}" height="${rh-3}" rx="3" fill="var(${b.c})"><title>${g.l} ${b.t}: ${b.v}${o.unit||''}</title></rect><text x="${L+w+5}" y="${yy+rh-5}" font-size="10.5" style="fill:var(--ink)">${b.v}${o.unit||''} <tspan style="fill:var(--ink2)">${b.t||''}</tspan></text>`});
+    y+=o.per*rh+gap});
+  return s+'</svg>';
+}
+function svgLine(pts,o){ // pts [[x,y]]
+  const W=420,Ht=250,L=40,Rr=26,T=18,Bm=40,xs=pts.map(p=>p[0]),x0=xs[0],x1=xs[xs.length-1];
+  const X=v=>L+(W-L-Rr)*(v-x0)/(x1-x0),Y=v=>T+(Ht-T-Bm)*(1-(v-o.y0)/(o.y1-o.y0));
+  let s=`<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${o.label}">`;
+  for(let v=o.y0;v<=o.y1;v+=o.dy)s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" font-size="10" text-anchor="end">${v}%</text>`;
+  o.ticks.forEach(v=>s+=`<text x="${X(v)}" y="${Ht-Bm+15}" font-size="10" text-anchor="middle">${fmt(v)}</text>`);
+  s+=`<path d="${pts.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--c-new)" stroke-width="2"/>`;
+  (o.marks||[]).forEach(m=>{const p=pts.find(q=>q[0]===m.x);if(!p)return;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${Y(o.y0)}" stroke="var(--ink2)" stroke-dasharray="3 3" opacity=".6"/><circle cx="${X(m.x)}" cy="${Y(p[1])}" r="4.5" fill="var(--panel)" stroke="var(--c-new)" stroke-width="2"/><text x="${X(m.x)+(m.dx||6)}" y="${Y(p[1])+(m.dy||18)}" font-size="11" text-anchor="${m.a||'start'}" style="fill:var(--ink)">${m.t}</text>`});
+  return s+`<text x="${(L+W)/2}" y="${Ht-6}" font-size="11" text-anchor="middle">${o.x}</text></svg>`;
+}
+function buildAnalysis(){
+  const B=anItems(),n=B.length,ADOPT={s:3,h:35,p:3000,g:8000};
+  const fl=b=>{const f=[];if(b.st>ADOPT.s)f.push('st');if(b.h>0&&b.h>ADOPT.h)f.push('h');if(b.p>ADOPT.p)f.push('p');if(b.g>ADOPT.g)f.push('g');return f};
+  const over={st:0,h:0,p:0,g:0},only={st:0,h:0,p:0,g:0};let a0=0;
+  for(const b of B){const f=fl(b);if(!f.length)a0++;f.forEach(x=>over[x]++);if(f.length===1)only[f[0]]++}
+  const dtAll=[];for(let i=0;i<N;i++)if(INDT[i])dtAll.push(i);
+  const unk=dtAll.filter(i=>!(FP[i]>0)&&improved(i)).length,vac=dtAll.filter(i=>!(FP[i]>0)&&!improved(i)).length;
+  const q=(k,p)=>{const a=B.map(b=>b[k]).filter(v=>v>0).sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(a.length*p))]};
+  const e0=cnt(B,ADOPT),eR=cnt(B,REC),e10=cnt(B,{s:3,h:45,p:10000,g:30000}),eLean=cnt(B,{s:3,h:40,p:6000,g:18000}),e5=cnt(B,{s:5,h:65,p:15000,g:60000}),eMax=cnt(B,{s:3,h:45,p:20000,g:60000});
+  const types=[['Multifamily',b=>b.occ===2],['Office and retail',b=>b.occ===3||b.occ===4],['Single-family',b=>b.occ===1],['Other nonresidential',b=>b.occ===5||b.occ===6]];
+  const T=types.map(([l,f])=>{const s=B.filter(f);return {l,n:s.length,a:cnt(s,ADOPT),r:cnt(s,REC)}});
+  const tgt=B.filter(b=>b.occ>=2&&b.occ<=4),tA=cnt(tgt,ADOPT),tR=cnt(tgt,REC);
+  const newly=B.filter(b=>!okc(b,ADOPT)&&okc(b,REC)),still=B.filter(b=>!okc(b,REC));
+  const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||0};
+  const sweep=[];for(let p=2000;p<=20000;p+=1000)sweep.push([p,100*cnt(B,{s:3,h:45,p,g:3*p})/n]);
+  const at=p=>sweep.find(s=>s[0]===p)[1];
+  const bins=[[0,1000,'<1k'],[1000,2000,'1–2k'],[2000,3000,'2–3k'],[3000,4000,'3–4k'],[4000,5000,'4–5k'],[5000,6000,'5–6k'],[6000,8000,'6–8k'],[8000,10000,'8–10k'],[10000,15000,'10–15k'],[15000,1e9,'15k+']];
+  const hist=bins.map(([lo,hi,l])=>({l,v:B.filter(b=>b.p>lo&&b.p<=hi).length,c:hi<=3000?'--c-fit':hi<=8000?'--c-new':'--c-none'}));
+  const conv=cap=>{let s=0;for(const b of B)if(okc(b,REC)&&b.sh>cap)s+=(b.sh-cap)*b.g;return s};
+  const fitMix=cap=>B.filter(b=>okc(b,REC)&&b.sh>=0).filter(b=>b.sh<=cap+1e-9).length,known=B.filter(b=>okc(b,REC)&&b.sh>=0).length;
+  const full=B.filter(b=>b.sh===1).length,resid=B.filter(b=>b.sh===0).length;
+  const one=B.filter(b=>b.st===1).length,le3=B.filter(b=>b.st<=3).length;
+  const gain=k=>Math.round(100*(cnt(B,{s:3,h:45,p:k[1],g:3*k[1]})-cnt(B,{s:3,h:45,p:k[0],g:3*k[0]}))/((k[1]-k[0])/1000))/100;
+  const pk=[[3000,4000],[4000,5000],[5000,6000],[6000,8000],[8000,10000],[10000,12000],[12000,15000]].map(k=>({k,v:(cnt(B,{s:3,h:45,p:k[1],g:3*k[1]})-cnt(B,{s:3,h:45,p:k[0],g:3*k[0]}))/((k[1]-k[0])/1000)}));
+  const nn=newly.length,nnOcc=o=>newly.filter(b=>o.includes(b.occ)).length;
+  const fig=(svg,cap)=>`<div class="fig">${svg}<p class="cap">${cap}</p></div>`;
+  const pkgRow=(l,c,note)=>`<tr><td>${l}</td><td class="n">${fmt(cnt(B,c))}</td><td class="n">${pc(cnt(B,c),n)}</td><td class="n">${pc(cnt(tgt,c),tgt.length)}</td><td>${note}</td></tr>`;
+  const html=`
+<h1 style="font-size:26px;margin:0 0 6px">Why downtown buildings fall out, and what a downtown standard should be</h1>
+<p class="note">Analysis of ${fmt(dtAll.length)} downtown parcels (${fmt(n)} with a known building size). Every figure below is computed from the same data as the map, so it changes if the data changes.</p>
+
+<div class="box"><p class="lead" style="margin:0"><b>Bottom line.</b> Floor plate is the problem. Downtown buildings are small and low, so the adopted limits on stories, height and total area almost never decide the outcome. The 3,000 sf floor plate does. Raising it to 8,000 sf, with total area at 24,000 sf and height at 45 ft, takes eligibility from <b>${pc(e0,n)}</b> to <b>${pc(eR,n)}</b> of downtown buildings, and from <b>${pc(tA,tgt.length)}</b> to <b>${pc(tR,tgt.length)}</b> of multifamily, office and retail buildings.</p></div>
+
+<h2>1. What blocks downtown buildings</h2>
+<p>Under the adopted code, ${fmt(e0)} of ${fmt(n)} downtown buildings (${pc(e0,n)}) pass every size test. The ${fmt(n-e0)} that fail are not failing for the reasons the code's 3-story, 35-ft shape suggests.</p>
+${fig(svgHBars([{l:'Floor plate',bars:[{v:over.p,c:'--c-fail',t:'over the limit'},{v:only.p,c:'--c-none',t:'only blocker'}]},{l:'Total area',bars:[{v:over.g,c:'--c-fail',t:'over the limit'},{v:only.g,c:'--c-none',t:'only blocker'}]},{l:'Height',bars:[{v:over.h,c:'--c-fail',t:'over the limit'},{v:only.h,c:'--c-none',t:'only blocker'}]},{l:'Stories',bars:[{v:over.st,c:'--c-fail',t:'over the limit'},{v:only.st,c:'--c-none',t:'only blocker'}]}],{per:2,max:Math.max(over.p,1),label:'Buildings over each adopted limit and buildings blocked only by that limit'}),
+ 'Downtown buildings over each adopted limit (orange) and buildings that fail only that one limit (gray). A building can be over several limits at once.')}
+<ul>
+<li><b>Floor plate:</b> ${fmt(over.p)} buildings (${pc(over.p,n)}) exceed 3,000 sf, and ${fmt(only.p)} fail nothing else. Relaxing this one limit alone would qualify them.</li>
+<li><b>Total area:</b> ${fmt(over.g)} buildings exceed 8,000 sf, but only ${fmt(only.g)} fail on area alone. Nearly every building over the area limit is already over on floor plate, because these are low buildings with wide floors.</li>
+<li><b>Height:</b> ${fmt(over.h)} buildings (${pc(over.h,n)}) are over 35 ft and ${fmt(only.h)} fail on height alone. The median downtown building is ${Math.round(q('h',.5))} ft tall.</li>
+<li><b>Stories:</b> ${fmt(over.st)} buildings (${pc(over.st,n)}) have more than 3 stories, and ${fmt(only.st)} fail on stories alone. ${pc(le3,n)} of downtown buildings are 3 stories or fewer, and ${pc(one,n)} are one story.</li>
+</ul>
+<h3>The typical downtown building is small and wide</h3>
+<p>The median floor plate is ${fmt(q('p',.5))} sf, but the 75th percentile is ${fmt(q('p',.75))} sf and the 90th is ${fmt(q('p',.9))} sf. A 3,000 sf plate is about the size of a large house. Many downtown buildings are built to the lot width, and ${pc(over.p,n)} of all downtown buildings are larger than that.</p>
+${fig(svgBars(hist,{label:'Downtown buildings by floor plate',x:'Floor plate, sq ft',max:1200}),
+ 'Downtown buildings by floor plate. <span class="sw" style="background:var(--c-fit)"></span>Within the adopted 3,000 sf limit <span class="sw" style="background:var(--c-new)"></span>3,000 to 8,000 sf, unlocked by the recommendation <span class="sw" style="background:var(--c-none)"></span>Above 8,000 sf, left out on purpose.')}
+<h3>Who is affected</h3>
+${fig(svgHBars(T.map(x=>({l:x.l+' ('+fmt(x.n)+')',bars:[{v:Math.round(100*x.a/x.n),c:'--c-fit',t:'adopted'},{v:Math.round(100*x.r/x.n),c:'--c-new',t:'recommended'}]})),{per:2,max:100,unit:'%',label:'Share of buildings eligible, adopted code versus recommended package, by building type'}),
+ 'Share of downtown buildings eligible by main-building use. Use is inferred from the assessor class code.')}
+<p>Single-family buildings already pass (${pc(T[2].a,T[2].n)}), which matches the use you expected for the amendments. The gap is in the multifamily and commercial buildings: ${pc(T[0].a,T[0].n)} of multifamily and only ${pc(T[1].a,T[1].n)} of office and retail buildings pass today.</p>
+
+<h2>2. Where the returns diminish</h2>
+<p>Holding stories at 3 and height at 45 ft, and letting total area be three floors of full plate, each added 1,000 sf of floor plate qualifies fewer new buildings than the last.</p>
+${fig(svgLine(sweep,{label:'Share of downtown buildings eligible as the floor plate limit rises',x:'Maximum floor plate, sq ft',y0:50,y1:100,dy:10,ticks:[3000,6000,8000,10000,15000,20000],marks:[{x:3000,t:Math.round(at(3000))+'% at 3,000 sf (adopted)',dx:8,dy:20},{x:8000,t:Math.round(at(8000))+'% at 8,000 sf',dx:-8,a:'end',dy:20}]}),
+ 'Share of downtown buildings that pass all tests as the floor plate limit rises, with 3 stories, 45 ft, and total area equal to three full floors.')}
+<p>Moving from 3,000 to 5,000 sf qualifies about ${Math.round((pk[0].v+pk[1].v)/2)} buildings per 1,000 sf. From 6,000 to 8,000 it is about ${Math.round(pk[3].v)}, from 8,000 to 10,000 about ${Math.round(pk[4].v)}, and beyond 12,000 about ${Math.round(pk[6].v)}. The knee is between 6,000 and 8,000 sf. Past 8,000 sf the limit mostly admits larger commercial buildings that are less like small multifamily or mixed-use.</p>
+
+<h2>3. Recommended downtown standards</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>Standard</th><th>Adopted</th><th>Downtown</th><th>Why</th></tr></thead><tbody>
+<tr><td><b>Floor plate</b></td><td class="n">3,000 sf</td><td class="n"><b>8,000 sf</b></td><td>The one limit that matters. Qualifies ${fmt(nn)} more buildings. ${pc(eR,eMax)} of what a 20,000 sf plate would reach.</td></tr>
+<tr><td><b>Total area</b></td><td class="n">8,000 sf</td><td class="n"><b>24,000 sf</b></td><td>Three full 8,000 sf floors. Total area barely binds on its own, so tying it to plate avoids a second hidden cap.</td></tr>
+<tr><td><b>Stories</b></td><td class="n">3, basement included</td><td class="n"><b>3, basement included</b></td><td>${pc(le3,n)} of buildings already fit. Raising it adds almost nothing and would likely bring in different construction-type and egress requirements.</td></tr>
+<tr><td><b>Height</b></td><td class="n">35 ft</td><td class="n"><b>45 ft</b></td><td>Few buildings are over 35 ft today, but a 15 ft retail ground floor plus two residential floors and a parapet can exceed 35 ft. It is a low-impact change that keeps the story limit workable.</td></tr>
+<tr><td><b>Group B Occupancy share</b></td><td class="n">35% of total area</td><td class="n"><b>35%, with a ground-floor path</b></td><td>See section 5. The data cannot tell us the current split inside a building.</td></tr>
+</tbody></table></div>
+<p>That combination makes <b>${fmt(eR)} of ${fmt(n)}</b> downtown buildings (${pc(eR,n)}) eligible, up from ${fmt(e0)}. The map's "Recommended" preset on the Downtown scenario tab applies exactly these values.</p>
+<h3>The alternatives tested</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Package</th><th class="n">Eligible</th><th class="n">Share</th><th class="n">Multifamily, office, retail</th><th>Read</th></tr></thead><tbody>
+${pkgRow('Adopted: 3 st, 35 ft, 3,000 / 8,000 sf',ADOPT,'Baseline')}
+${pkgRow('Lean: 3 st, 40 ft, 6,000 / 18,000 sf',{s:3,h:40,p:6000,g:18000},'Captures most of the gain with a tighter plate')}
+${pkgRow('Recommended: 3 st, 45 ft, 8,000 / 24,000 sf',REC,'Knee of the curve')}
+${pkgRow('Generous: 3 st, 45 ft, 10,000 / 30,000 sf',{s:3,h:45,p:10000,g:30000},'Small added gain')}
+${pkgRow('Five stories: 5 st, 65 ft, 15,000 / 60,000 sf',{s:5,h:65,p:15000,g:60000},'Mostly adds buildings that are not small')}
+</tbody></table></div>
+<p>Going from the recommendation to 10,000 sf adds ${fmt(e10-eR)} buildings. Going to five stories adds ${fmt(e5-eR)} more, and would likely change the construction type and egress requirements for those buildings. Neither is worth the added risk for a small-building standard.</p>
+
+<h2>4. What the recommendation unlocks</h2>
+<p>The ${fmt(nn)} newly eligible buildings are small: the median has a ${fmt(med(newly.map(b=>b.p)))} sf floor plate and ${fmt(med(newly.map(b=>b.g)))} sf total. They are ${fmt(nnOcc([2]))} multifamily, ${fmt(nnOcc([3]))} office, ${fmt(nnOcc([4]))} retail, and ${fmt(nnOcc([5,6]))} other nonresidential. ${fmt(newly.filter(b=>b.st===1).length)} are one story and ${fmt(newly.filter(b=>b.st===2).length)} are two stories, so many have room for an added floor or two.</p>
+<p>${fmt(still.length)} buildings stay out. ${fmt(B.filter(b=>b.p>REC.p).length)} have floor plates over 8,000 sf and ${fmt(B.filter(b=>b.st>3).length)} are over 3 stories. These are the large downtown commercial buildings and towers. A standard for small mixed-use and multifamily buildings should leave them to the full building code.</p>
+
+<h2>5. The occupancy mix</h2>
+<p>The data supports less here than for the size limits. The assessor gives each building part its own use class, but upper floors carry no class, so they are assigned the class of the rest of the building. ${fmt(resid)} downtown buildings read as fully residential, ${fmt(full)} as fully nonresidential, and only ${fmt(B.filter(b=>b.sh>0&&b.sh<1).length)} combine residential and nonresidential space. A mixed-use building with apartments over a shop usually reads as one use. The true split by floor is not observable here; permit or certificate-of-occupancy records would be needed.</p>
+<p>What the data does show is the conversion burden. Of ${fmt(known)} buildings that would qualify on size under the recommendation, ${fmt(fitMix(.35))} (${pc(fitMix(.35),known)}) already meet a 35% Group B Occupancy cap without changing use. Meeting it for the rest means converting about <b>${(conv(.35)/1e6).toFixed(1)} million sf</b> to residential at 35%, ${(conv(.5)/1e6).toFixed(1)} million sf at 50%, or ${(conv(.67)/1e6).toFixed(1)} million sf at 67%.</p>
+<p><b>Recommendation.</b> Keep 35% of total area where the building relies on SB 840, and let a downtown building count its ground floor as Group B Occupancy without counting it against the 35% when the upper floors are residential. A two-story building with ground-floor retail is 50% nonresidential by area, which fails a flat 35% cap even though it is the standard downtown mixed-use form. Whether the city can set a higher share depends on how SB 840 defines mixed use, so this needs legal review.</p>
+
+<h2>6. Pair the plate change with</h2>
+<p>These are design judgments, not findings from this data, and need input from the fire marshal and building official.</p>
+<ul>
+<li><b>Unit counts.</b> The adopted code allows up to 8 units on the first floor and 4 on each floor above. On a 3,000 sf plate that is workable. On an 8,000 sf plate, 4 units upstairs averages about 2,000 sf each, which does not match small-building economics. A unit allowance that scales with floor plate would fit better.</li>
+<li><b>Egress.</b> Wider plates stretch travel distances that the adopted egress paths were written around. Plates above 3,000 sf could require the two-interior-stair option or sprinklers.</li>
+<li><b>Existing buildings.</b> Treat the standard as applying to the existing building envelope and modest additions, so owners are not forced into new-construction requirements.</li>
+</ul>
+<p><button class="btn" id="an-open" type="button">Open the recommended package on the map</button></p>
+
+<h2>What this analysis leaves out</h2>
+<ul>
+<li>Building size is assessor area by floor where it exists, otherwise the FEMA outline times estimated stories. ${fmt(unk)} downtown improved parcels have no size, and ${fmt(vac)} have no building, so they are not in the percentages above.</li>
+<li>It tests the four size limits, not retrofit cost. "Cost-effective" here means the standards stop blocking the small buildings, not a pro forma.</li>
+<li>Setbacks, parking, historic overlays, structural condition and fire-rating of existing walls are not modeled.</li>
+<li>Downtown is a fixed box around the central business district, so the numbers move with its edges.</li>
+</ul>`;
+  $('anbody').innerHTML=html;
+  $('an-open').onclick=()=>{setView('dt');applyPreset('rec')};
+}
+/* ---------- search, mobile sheet ---------- */
+const isM=()=>matchMedia('(max-width:900px)').matches;
+function setM(t){
+  document.body.dataset.mtab=t==='controls'?'controls':'right';
+  if(t==='parcel')$('t-parcel').click();if(t==='list')$('t-list').click();
+  ['controls','parcel','list'].forEach(k=>$('m-'+k).setAttribute('aria-selected',k===t));
+}
+['controls','parcel','list'].forEach(k=>$('m-'+k).onclick=()=>{
+  const cur=$('m-'+k).getAttribute('aria-selected')==='true';
+  if(cur){document.body.classList.toggle('sheetmin')}else{document.body.classList.remove('sheetmin');setM(k)}
+});
+document.body.dataset.mtab='controls';
+function focusParcel(i){showParcel(i);if(isM()){document.body.classList.remove('sheetmin');setM('parcel')}}
+new ResizeObserver(()=>map&&map.invalidateSize()).observe($('mapwrap'));
+const SQ=$('q'),QR=$('qres');let ADR=null,qsel=-1,qhits=[];
+const nq=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function searchRows(q){
+  if(!ADR)ADR=R.map(r=>nq(r[5]));
+  const n=nq(q),flat=n.replace(/ /g,''),toks=n.split(' ').filter(Boolean),out=[];
+  if(flat.length<2)return out;
+  const idq=flat.length>=5;
+  for(let i=0;i<N;i++){
+    const a=ADR[i];let s=-1;
+    if(idq&&(R[i][0].toLowerCase().includes(flat)||String(R[i][19]||'')===flat))s=0;
+    else if(toks.every(t=>a.includes(t)))s=(a.startsWith(n)?1:2)+a.length/1000;
+    if(s>=0)out.push([s,i]);
+  }
+  out.sort((x,y)=>x[0]-y[0]);return out.slice(0,8).map(x=>x[1]);
+}
+function renderSearch(){
+  const q=SQ.value;qsel=-1;
+  if(nq(q).length<2||!N){QR.hidden=true;SQ.setAttribute('aria-expanded','false');return}
+  qhits=searchRows(q);
+  QR.innerHTML=qhits.length?qhits.map((i,k)=>{const c=ST[i]>=0?colorFor(ST[i]):null;return `<li role="option" data-i="${i}" id="qo${k}"><span>${R[i][5]||'No situs address'}<small>${ZONES[ZI[i]]} · ${R[i][0]}${R[i][19]?' · EPCAD '+R[i][19]:''}</small></span><i style="background:${c?`var(${c})`:'var(--c-none)'}"></i></li>`}).join(''):'<li class="none">No match. The dataset covers parcels in A and C districts, the special purpose and mixed-use districts, and special contract zones. Parcels in other districts are not included.</li>';
+  QR.hidden=false;SQ.setAttribute('aria-expanded','true');
+}
+function pickSearch(i){
+  QR.hidden=true;SQ.setAttribute('aria-expanded','false');SQ.value=R[i][5]||R[i][0];SQ.blur();
+  map.setView([R[i][7],R[i][6]],Math.max(map.getZoom(),18));
+  focusParcel(i);
+}
+SQ.addEventListener('input',renderSearch);
+SQ.addEventListener('focus',()=>{if(SQ.value)renderSearch()});
+SQ.addEventListener('keydown',e=>{
+  const items=[...QR.querySelectorAll('li[data-i]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;qsel=(qsel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,k)=>x.setAttribute('aria-selected',k===qsel));items[qsel].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();const k=qsel>=0?qsel:0;if(qhits[k]!==undefined)pickSearch(qhits[k])}
+  else if(e.key==='Escape'){QR.hidden=true;SQ.setAttribute('aria-expanded','false')}
+});
+QR.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pickSearch(+li.dataset.i)}});
+document.addEventListener('click',e=>{if(!e.target.closest('.search')){QR.hidden=true;SQ.setAttribute('aria-expanded','false')}});
+/* ---------- wiring ---------- */
+function setMode(m){cfg.mode=m;lastMode=m;sortKey=null;sortDir=-1;$('m-reuse').setAttribute('aria-pressed',m==='reuse');$('m-new').setAttribute('aria-pressed',m==='new');recompute()}
+$('m-reuse').onclick=()=>setMode('reuse');$('m-new').onclick=()=>setMode('new');
+$('t-parcel').onclick=()=>{$('t-parcel').setAttribute('aria-selected',true);$('t-list').setAttribute('aria-selected',false);$('p-parcel').hidden=false;$('p-list').hidden=true};
+$('t-list').onclick=()=>{$('t-parcel').setAttribute('aria-selected',false);$('t-list').setAttribute('aria-selected',true);$('p-parcel').hidden=true;$('p-list').hidden=false;buildList()};
+for(const k of['maxStories','maxHeight','maxPlate','maxTotal','bCap','storyH','cov']){$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);if(v>0||k==='bCap'&&v>=0){cfg[k]=v;recompute()}})}
+$('useF').addEventListener('input',()=>{cfg.use=$('useF').value;recompute()});
+function syncZones(){ZON=new Set();document.querySelectorAll('.zrow input').forEach(c=>{if(c.checked)ZON.add(c.closest('.zrow').dataset.z)})}
+document.querySelectorAll('.zrow input').forEach(c=>c.addEventListener('input',()=>{syncZones();if(N)recompute()}));
+document.querySelectorAll('.grp button').forEach(b=>b.onclick=()=>{const on=b.dataset.act==='on';document.querySelectorAll(`.zrow[data-g="${b.dataset.g}"] input`).forEach(c=>c.checked=on);syncZones();if(N)recompute()});
+syncZones();
+matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>layer&&layer.paint());
+new MutationObserver(()=>layer&&layer.paint()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+map=L.map('map',{center:[31.80,-106.42],zoom:11,minZoom:10,maxZoom:19,zoomAnimation:false,attributionControl:false,zoomSnap:1});
+map.createPane('labels');const lp=map.getPane('labels');lp.style.zIndex=450;lp.style.pointerEvents='none';
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const TL={img:L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:19}),
+ road:L.tileLayer(ESRI+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{pane:'labels',maxZoom:19,maxNativeZoom:19}),
+ place:L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{pane:'labels',maxZoom:19,maxNativeZoom:19}),
+ street:L.tileLayer(ESRI+'World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:19})};
+function setBasemap(b){
+  Object.values(TL).forEach(l=>map.hasLayer(l)&&map.removeLayer(l));
+  if(b==='aerial'){TL.img.addTo(map);TL.road.addTo(map);TL.place.addTo(map)}else if(b==='street')TL.street.addTo(map);
+  BM=b;document.querySelectorAll('#bm button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===b));
+  $('mapwrap').style.setProperty('--map',b==='aerial'?'#1b2420':'');
+  $('credit').textContent=(b==='none'?'':'Basemap © Esri'+(b==='aerial'?', Maxar, Earthstar Geographics':'')+' · ')+'Zoning: City of El Paso GIS · Buildings: EPCAD, FEMA USA Structures';
+  layer&&layer.paint();
+}
+layer=new PL();layer.addTo(map);
+document.querySelectorAll('#bm button').forEach(x=>x.onclick=()=>setBasemap(x.dataset.b));
+setBasemap('aerial');
+map.on('click',e=>{const i=layer.hit(e.containerPoint);if(i>=0){focusParcel(i)}});
+
+fetch('parcels.json').then(r=>r.json()).then(rows=>{
+  R=rows;N=R.length;MX=new Float64Array(N);MY=new Float64Array(N);FP=new Float32Array(N);H=new Float32Array(N);LOT=new Float32Array(N);ZI=new Int16Array(N);OC=new Int8Array(N);ST=new Int8Array(N);INDT=new Uint8Array(N);
+  for(let i=0;i<N;i++){const r=R[i];ZI[i]=r[1];LOT[i]=r[3];const lon=r[6],lat=r[7];MX[i]=(lon+180)/360;MY[i]=.5-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))/(2*Math.PI);FP[i]=r[8];H[i]=r[9];OC[i]=r[10];INDT[i]=(lat>DT_BOX[0][0]&&lat<DT_BOX[1][0]&&lon>DT_BOX[0][1]&&lon<DT_BOX[1][1])?1:0}
+  const xs=Array.from(R,r=>r[6]).sort((a,b)=>a-b),ys=Array.from(R,r=>r[7]).sort((a,b)=>a-b),q=(a,p)=>a[Math.floor(a.length*p)];
+  GB=[[q(ys,.005),q(xs,.005)],[q(ys,.995),q(xs,.995)]];map.fitBounds(GB);
+  $('loading').remove();recompute();
+}).catch(err=>{console.error(err&&err.stack||err);const l=$('loading');if(l)l.textContent='Could not load parcels.json: '+err});
+</script>
+
+</body>
+</html>

@@ -18,6 +18,8 @@ The amendments were adopted by City Council on December 8, 2026 and take effect 
 
 **Analysis.** A written analysis of what blocks downtown buildings, with charts and a recommended set of downtown standards. Every figure is computed from the same data as the map.
 
+**Construction type filter.** Limits eligibility by the assessor's construction class: steel or concrete, metal, masonry, wood frame, or not rated. Presets: Any, No wood frame, and Steel/concrete/metal only. The filter works in both the adopted-code view and the Downtown scenario, shows up as a test in each parcel's results, and is included in the CSV export.
+
 **Search.** Find a property by address, parcel ID or EPCAD ID.
 
 **Basemap.** Light gray (default, best for reading the data), dimmed aerial imagery with street labels, a street map, or none.
@@ -48,11 +50,14 @@ All limits can be changed in the interface.
 
 `parcels.json` holds one parcel per line. Each row is an array:
 
-`[parcelId, zoneIndex, assessorStateCode, lotSqFt, yearBuilt, address, lon, lat, floorPlateSqFt, heightM, useClass, otherBuildingsSqFt, buildingCount, useMix, ring, parcelsSpanned, grossSqFt, stories, sizeSource, epcadId]`
+`[parcelId, zoneIndex, assessorStateCode, lotSqFt, yearBuilt, address, lon, lat, floorPlateSqFt, heightM, useClass, otherBuildingsSqFt, buildingCount, useMix, ring, parcelsSpanned, grossSqFt, stories, sizeSource, epcadId, constructionClass, exteriorWallCodes]`
 
 - `useClass`: 1 single-family, 2 multifamily, 3 office and services (Group B Occupancy type), 4 retail, 5 other nonresidential, 6 unclassified.
 - `useMix`: area by use class for the parcel, such as `2:5400;4:1800`.
 - `sizeSource`: 1 when size comes from the assessor, 0 when it is estimated from the building outline.
+
+- `constructionClass`: the third letter of the assessor's class code for the largest building. A steel frame, B concrete or structural, C masonry, D wood frame, S metal. R residential class (houses carry no construction class), H manufactured home, U none on file.
+- `exteriorWallCodes`: the assessor's raw exterior-wall codes for that building. They are not decoded.
 
 See [pipeline/](pipeline/) for how it was built.
 
@@ -68,6 +73,7 @@ See [pipeline/](pipeline/) for how it was built.
 
 - Building outlines predate some recent construction. Parcels the assessor shows as improved but with no size are labeled "Improved, size unknown". Parcels with no building found are labeled as vacant, but that count is an upper bound.
 - The nonresidential share inside a building is approximate. Upper floors carry no use code in the assessor data, so they take the building's dominant class. Permit or certificate-of-occupancy records would be needed for the real split.
+- Construction class is the assessor's, not a code-based construction type. Masonry means masonry walls: many older masonry buildings have wood floors and roofs and are not noncombustible. Steel, concrete and metal classes are normally noncombustible but should be confirmed from plans. Houses and small residential buildings have no class and show as not rated. Only the largest building on a parcel is tested.
 - Basements are not visible in the outline data.
 - Not modeled: setbacks, parking, historic and conditional overlays, deed restrictions, the SB 840 exclusions near heavy industrial uses, and structural or fire-rating condition of existing walls.
 - Parcels in other districts are not in the dataset, so a search for them returns no match.

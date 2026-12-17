@@ -11,5 +11,6 @@ Order:
 5. `build_data2.py`: joins building outlines to parcels by area of overlap, so a building that spans several lots is counted for each lot it touches.
 6. `build_epcad.py`: adds assessor ground-floor, upper-floor, basement and mezzanine areas and story counts from the EPCAD improvements export (not included; it is about 140 MB).
 7. `mix_epcad.py`: builds the per-building-part use mix and adds the EPCAD property ID.
+8. `cons_epcad.py`: adds the construction class (third letter of the assessor class code) and exterior-wall codes.
 
 The city GIS server rejects some scripted clients; the fetch scripts use `curl` with paging on `OBJECTID`.

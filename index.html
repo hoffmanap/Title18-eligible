@@ -34,6 +34,12 @@ button,input,select{font:inherit;color:inherit}
 #mapwrap[data-bm=aerial] .leaflet-tile-pane{filter:grayscale(.85) brightness(.52) contrast(1.05)}
 #mapwrap[data-bm=aerial] .leaflet-pane.leaflet-labels-pane,#mapwrap[data-bm=aerial] .leaflet-labels-pane{opacity:.55}
 #mapwrap[data-bm=street] .leaflet-tile-pane{filter:grayscale(.7) contrast(.9) brightness(1.05)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink2);border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:30px}
+.chip span{font-family:var(--mono);font-size:11px;opacity:.8}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.presets.cpre{display:flex;flex-wrap:wrap;margin-top:8px}.cpre .btn{height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap}
 </style>
 <style>
 /* ===== layout v3: header, app grid, panels ===== */
@@ -212,6 +218,7 @@ td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-
     <label for="maxTotal">Max total area, sq ft</label><input id="maxTotal" type="number" min="1000" max="60000" step="100" value="8000">
     <label for="bCap">Group B Occupancy cap, % of total area</label><input id="bCap" type="number" min="0" max="100" step="1" value="35">
   </div></details>
+      <div id="cons-main"></div>
       <details class="sec"><summary>Zoning districts</summary><p class="note">Bars show buildings that fit (blue), exceed a limit (orange), and vacant or size-unknown parcels (gray). Parcels in checked districts are screened.</p>
       <div class="grp"><span>Apartment</span><span><button type="button" data-act="on" data-g="Apartment">all</button> <button type="button" data-act="off" data-g="Apartment">none</button></span></div><label class="zrow" data-z="A-1" data-g="Apartment"><input type="checkbox" id="z-A_1" checked><span class="zname">A-1</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-2" data-g="Apartment"><input type="checkbox" id="z-A_2" checked><span class="zname">A-2</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-3" data-g="Apartment"><input type="checkbox" id="z-A_3" checked><span class="zname">A-3</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-3/O" data-g="Apartment"><input type="checkbox" id="z-A_3_O" checked><span class="zname">A-3/O</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-4" data-g="Apartment"><input type="checkbox" id="z-A_4" checked><span class="zname">A-4</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-M" data-g="Apartment"><input type="checkbox" id="z-A_M" checked><span class="zname">A-M</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="A-O" data-g="Apartment"><input type="checkbox" id="z-A_O" checked><span class="zname">A-O</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Commercial</span><span><button type="button" data-act="on" data-g="Commercial">all</button> <button type="button" data-act="off" data-g="Commercial">none</button></span></div><label class="zrow" data-z="C-OP" data-g="Commercial"><input type="checkbox" id="z-C_OP" checked><span class="zname">C-OP</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-1" data-g="Commercial"><input type="checkbox" id="z-C_1" checked><span class="zname">C-1</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-2" data-g="Commercial"><input type="checkbox" id="z-C_2" checked><span class="zname">C-2</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-3" data-g="Commercial"><input type="checkbox" id="z-C_3" checked><span class="zname">C-3</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-4" data-g="Commercial"><input type="checkbox" id="z-C_4" checked><span class="zname">C-4</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="C-5" data-g="Commercial"><input type="checkbox" id="z-C_5" checked><span class="zname">C-5</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Special purpose</span><span><button type="button" data-act="on" data-g="Special purpose">all</button> <button type="button" data-act="off" data-g="Special purpose">none</button></span></div><label class="zrow" data-z="PMD" data-g="Special purpose"><input type="checkbox" id="z-PMD" checked><span class="zname">PMD</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="S-D" data-g="Special purpose"><input type="checkbox" id="z-S_D" checked><span class="zname">S-D</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="U-P" data-g="Special purpose"><input type="checkbox" id="z-U_P" checked><span class="zname">U-P</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-R 1" data-g="Special purpose"><input type="checkbox" id="z-P_R_1" checked><span class="zname">P-R 1</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-R 2" data-g="Special purpose"><input type="checkbox" id="z-P_R_2" checked><span class="zname">P-R 2</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-C" data-g="Special purpose"><input type="checkbox" id="z-P_C" checked><span class="zname">P-C</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="P-I" data-g="Special purpose"><input type="checkbox" id="z-P_I" checked><span class="zname">P-I</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="SRR" data-g="Special purpose"><input type="checkbox" id="z-SRR" checked><span class="zname">SRR</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Mixed use</span><span><button type="button" data-act="on" data-g="Mixed use">all</button> <button type="button" data-act="off" data-g="Mixed use">none</button></span></div><label class="zrow" data-z="G-MU" data-g="Mixed use"><input type="checkbox" id="z-G_MU" checked><span class="zname">G-MU</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="I-MU" data-g="Mixed use"><input type="checkbox" id="z-I_MU" checked><span class="zname">I-MU</span><span class="zbar"></span><span class="zn">0</span></label><label class="zrow" data-z="R-MU" data-g="Mixed use"><input type="checkbox" id="z-R_MU" checked><span class="zname">R-MU</span><span class="zbar"></span><span class="zn">0</span></label><div class="grp"><span>Needs review: special contract zones</span><span><button type="button" data-act="on" data-g="Needs review: special contract zones">all</button> <button type="button" data-act="off" data-g="Needs review: special contract zones">none</button></span></div><label class="zrow" data-z="SCZ" data-g="Needs review: special contract zones"><input type="checkbox" id="z-SCZ" ><span class="zname">SCZ</span><span class="zbar"></span><span class="zn">0</span></label></details>
       <details class="sec"><summary>Estimates</summary><div class="fields">
@@ -243,6 +250,7 @@ td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-
   <details class="sec" open><summary>Scenario limits</summary><div id="sliders"></div>
   <label class="chk"><input type="checkbox" id="d_reqMix"> Existing nonresidential share must already fit under the cap (no conversion)</label>
   <p class="note">Off by default: adaptive reuse converts space, so a 100% office building can qualify if it can be converted to the required mix. The conversion needed is totaled below.</p></details>
+  <div id="cons-dt"></div>
   <details class="sec" open><summary>What blocks downtown buildings</summary><div id="dtblock"></div></details>
   <details class="sec"><summary>Where downtown buildings sit</summary><div id="dtpct"></div><p class="note">Use these as a guide for slider values: setting a limit at the 75th percentile lets about three quarters of buildings pass that test.</p></details>
 </div>
@@ -308,6 +316,8 @@ const slug=z=>'z-'+z.replace(/[^A-Za-z0-9]/g,'_');
 /* Status codes per parcel: -1 hidden by zone/use filter, 0 no building located, 1 assessor shows improvements but no outline matched, 2 fits all limits, 3 over a limit */
 const IMPROVED='ABEFJLM';
 const improved=i=>IMPROVED.includes((R[i][2]||' ')[0]);
+const CLS={A:['Steel frame','Class A'],B:['Concrete or structural','Class B'],C:['Masonry','Class C'],D:['Wood frame','Class D'],S:['Metal','Class S'],R:['Residential class, not rated',''],H:['Manufactured home',''],U:['No class on file','']};
+const consOf=i=>R[i][20]||'U';
 function ev(i,c){
   c=c||cfg;
   const fp=FP[i],h=H[i],lot=LOT[i];
@@ -317,6 +327,7 @@ function ev(i,c){
   if(h>0&&hft>c.maxHeight)f.push('height');
   if(fp>c.maxPlate)f.push('plate');
   if(gross>c.maxTotal)f.push('total');
+  if(c.cons&&!c.cons.has(consOf(i)))f.push('cons');
   const covCap=lot>0?lot*cfg.cov/100:c.maxPlate,plateCap=Math.min(c.maxPlate,Math.max(covCap,fp));
   const full=Math.min(c.maxTotal,c.maxStories*plateCap);
   const remain=f.length?0:Math.max(0,Math.round(full-gross));
@@ -470,10 +481,10 @@ function showParcel(i){
       +row(e.ep?'Stories (assessor)':'Stories (estimated)',e.stories,cfg.maxStories,!e.fails.includes('stories'))
       +row('Height',H[i]>0?fmt(e.hft):'n/a',cfg.maxHeight,!e.fails.includes('height'),H[i]>0?' ft':'')
       +row('Floor plate',fmt(FP[i]),fmt(cfg.maxPlate),!e.fails.includes('plate'),' sf')
-      +row('Total area',fmt(e.gross),fmt(cfg.maxTotal),!e.fails.includes('total'),' sf')+`</table>`;
+      +row('Total area',fmt(e.gross),fmt(cfg.maxTotal),!e.fails.includes('total'),' sf')+consRow(i,cfg,e)+`</table>`+consNote(i);
     if(e.fits){
       h+=`<div class="k">Room to add</div><div class="callout"><b>${fmt(e.remain)} sq ft</b> remaining under the code envelope${e.remain?`: about ${fmt(e.vert)} sf by adding floors on the current plate and ${fmt(e.horiz)} sf by widening floors.`:'.'}<br><span style="color:var(--ink2)">Envelope caps at ${fmt(e.full)} sf here (${fmt(e.plateCap)} sf plate, limited by the ${cfg.cov}% lot coverage assumption). Setbacks and parking are not checked.</span></div>`;
-    }else h+=`<div class="callout">Over the limit${e.fails.length>1?'s':''}: ${e.fails.map(x=>({stories:'stories',height:'height',plate:'floor plate',total:'total area'}[x])).join(', ')}. Not eligible as built.</div>`;
+    }else h+=`<div class="callout">Over the limit${e.fails.length>1?'s':''}: ${e.fails.map(x=>({stories:'stories',height:'height',plate:'floor plate',total:'total area',cons:'construction type'}[x])).join(', ')}. Not eligible as built.</div>`;
     // Group B
     const mixTxt=r[13]?r[13].split(';').map(p=>{const [c,a]=p.split(':');return `${OCC[+c]} ${fmt(+a)} sf`}).join('; '):'';
     h+=`<div class="k">Group B Occupancy split</div>`;
@@ -516,8 +527,8 @@ function buildList(){
   $('p-list').querySelectorAll('th').forEach(t=>t.onclick=()=>{if(sortKey===t.dataset.k)sortDir*=-1;else{sortKey=t.dataset.k;sortDir=t.dataset.k==='addr'||t.dataset.k==='zone'?1:-1}buildList()});
   $('p-list').querySelectorAll('tbody tr').forEach(t=>t.onclick=()=>{const i=+t.dataset.i;map.setView([R[i][7],R[i][6]],17);focusParcel(i)});
   $('copycsv').onclick=()=>{
-    const hd='pidn,address,zone,lot_sf,assessor_code,year_built,main_building_use,buildings,footprint_sf,height_ft,est_stories,est_gross_sf,fits_limits,failing_tests,room_to_add_sf,max_group_b_sf_now,lon,lat';
-    const ls=idx.map(i=>{const e=ev(i),r=R[i];return [r[0],'"'+(r[5]||'')+'"',ZONES[ZI[i]],r[3],r[2],r[4]||'',e.built?'"'+OCC[OC[i]]+'"':'',r[12],e.built?r[8]:'',e.built&&r[9]?Math.round(e.hft):'',e.built?e.stories:'',e.built?Math.round(e.gross):'',e.built?e.fits:'',e.built?e.fails.join('|'):'',e.built&&e.fits?e.remain:'',e.built?Math.round(e.bNow):'',r[6],r[7]].join(',')});
+    const hd='pidn,address,zone,lot_sf,assessor_code,year_built,main_building_use,buildings,footprint_sf,height_ft,est_stories,est_gross_sf,construction_class,exterior_wall_codes,fits_limits,failing_tests,room_to_add_sf,max_group_b_sf_now,lon,lat';
+    const ls=idx.map(i=>{const e=ev(i),r=R[i];return [r[0],'"'+(r[5]||'')+'"',ZONES[ZI[i]],r[3],r[2],r[4]||'',e.built?'"'+OCC[OC[i]]+'"':'',r[12],e.built?r[8]:'',e.built&&r[9]?Math.round(e.hft):'',e.built?e.stories:'',e.built?Math.round(e.gross):'',consOf(i),'"'+(r[21]||'')+'"',e.built?e.fits:'',e.built?e.fails.join('|'):'',e.built&&e.fits?e.remain:'',e.built?Math.round(e.bNow):'',r[6],r[7]].join(',')});
     const txt=hd+'\n'+ls.join('\n');
     const b=$('copycsv');
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{b.textContent='Copied '+fmt(ls.length)+' rows'},()=>{b.textContent='Copy blocked here';});
@@ -532,7 +543,7 @@ const SLD=[['maxStories','Max stories, basement included',1,12,1,v=>v],['maxHeig
 const DT_BOX=[[31.748,-106.505],[31.772,-106.470]];
 let INDT,DST,GB,lastMode='reuse',BM='light';
 const DTLEG=[{k:'both',l:'Eligible under adopted code',c:'--c-fit',t:s=>s===2},{k:'new',l:'Eligible only under scenario',c:'--c-new',t:s=>s===3},{k:'no',l:'Not eligible under scenario',c:'--c-fail',t:s=>s===4},{k:'unk',l:'Improved, size unknown',c:'--c-none',t:s=>s===1},{k:'vac',l:'No building located',c:'--c-vac',t:s=>s===0}];
-const NAMES={stories:'Stories',height:'Height',plate:'Floor plate',total:'Total area'};
+const NAMES={stories:'Stories',height:'Height',plate:'Floor plate',total:'Total area',cons:'Construction type'};
 function nrShare(i){ // share of gross area in nonresidential classes 3-5, -1 if unknown
   const m=R[i][13];let nr=0,all=0;
   if(m)for(const p of m.split(';')){const [c,a]=p.split(':');const v=+a;if(+c>=1&&+c<=5){all+=v;if(+c>=3)nr+=v}}
@@ -550,7 +561,7 @@ function evDT(i){
 function pctl(a,p){if(!a.length)return 0;a=a.slice().sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(a.length*p))]}
 function recomputeDT(){
   let n=0,nb=0,a0=0,a1=0,nw=0,lost=0,room=0,conv=0;
-  const over0={stories:0,height:0,plate:0,total:0},over1={stories:0,height:0,plate:0,total:0,mix:0},only1={stories:0,height:0,plate:0,total:0,mix:0};
+  const over0={stories:0,height:0,plate:0,total:0},over1={stories:0,height:0,plate:0,total:0,mix:0,cons:0},only1={stories:0,height:0,plate:0,total:0,mix:0,cons:0};
   const mt={stories:[],height:[],plate:[],gross:[]};
   for(let i=0;i<N;i++){
     if(!INDT[i]){ST[i]=-1;continue}
@@ -574,7 +585,7 @@ function recomputeDT(){
   K('k4','--c-new',lost?`Gained under scenario (${fmt(lost)} lost)`:'Gained under scenario',(nw>=0?'+':'')+fmt(nw));
   K('k5',null,'Sq ft of addition room under the scenario'+(conv?`; ${fmt(conv)} sf to convert to residential`:''),cmp(room));
   const rw=(k,l)=>`<tr><td>${l}</td><td class="n">${fmt(over0[k]||0)}</td><td class="n">${fmt(over1[k]||0)}</td><td class="n">${fmt(only1[k]||0)}</td></tr>`;
-  $('dtblock').innerHTML=`<table class="mini"><tr><th>Limit</th><th class="n">Over, adopted</th><th class="n">Over, scenario</th><th class="n">Only blocker</th></tr>${rw('stories','Stories')}${rw('height','Height')}${rw('plate','Floor plate')}${rw('total','Total area')}${dcfg.reqMix?rw('mix','Mix'):''}</table><p class="note">Of ${fmt(nb)} downtown buildings with a known size. "Only blocker" counts buildings that fail just that one limit under the scenario, so loosening it alone would make them eligible.</p>`;
+  $('dtblock').innerHTML=`<table class="mini"><tr><th>Limit</th><th class="n">Over, adopted</th><th class="n">Over, scenario</th><th class="n">Only blocker</th></tr>${rw('stories','Stories')}${rw('height','Height')}${rw('plate','Floor plate')}${rw('total','Total area')}${dcfg.reqMix?rw('mix','Mix'):''}${dcfg.cons?rw('cons','Construction'):''}</table><p class="note">Of ${fmt(nb)} downtown buildings with a known size. "Only blocker" counts buildings that fail just that one limit under the scenario, so loosening it alone would make them eligible.</p>`;
   const pr=(l,a,f)=>`<tr><td>${l}</td><td class="n">${f(pctl(a,.5))}</td><td class="n">${f(pctl(a,.75))}</td><td class="n">${f(pctl(a,.9))}</td></tr>`;
   $('dtpct').innerHTML=`<table class="mini"><tr><th>Metric</th><th class="n">Median</th><th class="n">75th</th><th class="n">90th</th></tr>${pr('Stories',mt.stories,fmt)}${pr('Height, ft',mt.height,fmt)}${pr('Floor plate, sf',mt.plate,fmt)}${pr('Total area, sf',mt.gross,fmt)}</table>`;
   buildLegend();layer.paint();if(!$('p-list').hidden)buildList();if(sel>=0&&ST[sel]>=0)showParcel(sel);
@@ -591,7 +602,8 @@ function showParcelDT(i){
      +`<tr><td>${e1.ep?'Stories (assessor)':'Stories (est.)'}</td><td class="n">${e1.stories}</td>${cell(!e0.fails.includes('stories'),CODE.maxStories)}${cell(!e1.fails.includes('stories'),dcfg.maxStories)}</tr>`
      +`<tr><td>Height</td><td class="n">${hft>0?fmt(hft)+' ft':'n/a'}</td>${cell(!e0.fails.includes('height'),CODE.maxHeight)}${cell(!e1.fails.includes('height'),dcfg.maxHeight)}</tr>`
      +`<tr><td>Floor plate</td><td class="n">${fmt(FP[i])} sf</td>${cell(!e0.fails.includes('plate'),fmt(CODE.maxPlate))}${cell(!e1.fails.includes('plate'),fmt(dcfg.maxPlate))}</tr>`
-     +`<tr><td>Total area</td><td class="n">${fmt(e1.gross)} sf</td>${cell(!e0.fails.includes('total'),fmt(CODE.maxTotal))}${cell(!e1.fails.includes('total'),fmt(dcfg.maxTotal))}</tr></table>`;
+     +`<tr><td>Total area</td><td class="n">${fmt(e1.gross)} sf</td>${cell(!e0.fails.includes('total'),fmt(CODE.maxTotal))}${cell(!e1.fails.includes('total'),fmt(dcfg.maxTotal))}</tr>`
+     +(dcfg.cons?`<tr><td>Construction</td><td class="n">${consShort(i)}</td><td class="n ok">any</td><td class="n ${e1.fails.includes('cons')?'bad':'ok'}">${e1.fails.includes('cons')?'✕ Excluded':'✓ Allowed'}</td></tr>`:'')+`</table>`+consNote(i);
     h+=`<div class="k">What this building needs</div><div class="callout">At least <b>${e1.stories}</b> stories${hft>0?`, <b>${fmt(Math.ceil(hft))} ft</b> height`:''}, a <b>${fmt(FP[i])} sf</b> floor plate and <b>${fmt(e1.gross)} sf</b> total area.</div>`;
     h+=d.fit1?`<div class="callout"><span class="ok">✓ Eligible under the scenario.</span> About ${fmt(e1.remain)} sf of addition room remains.</div>`:`<div class="callout"><span class="bad">✕ Not eligible under the scenario:</span> over ${d.fails.map(f=>f==='mix'?'the nonresidential mix':NAMES[f].toLowerCase()).join(', ')}.</div>`;
     const sh=d.sh;
@@ -616,8 +628,8 @@ function buildListDT(){
   $('p-list').querySelectorAll('th').forEach(t=>t.onclick=()=>{if(sortKey===t.dataset.k)sortDir*=-1;else{sortKey=t.dataset.k;sortDir=t.dataset.k==='addr'?1:-1}buildList()});
   $('p-list').querySelectorAll('tbody tr').forEach(t=>t.onclick=()=>{const i=+t.dataset.i;map.setView([R[i][7],R[i][6]],18);focusParcel(i)});
   $('copycsv').onclick=()=>{
-    const hd='pidn,address,zone,lot_sf,stories,height_ft,floor_plate_sf,gross_sf,eligible_adopted,eligible_scenario,scenario_fails,nonres_share,lon,lat';
-    const ls=idx.map(i=>{const d=D.get(i),r=R[i];return [r[0],'"'+(r[5]||'')+'"',ZONES[ZI[i]],r[3],d.built?d.e1.stories:'',d.built&&d.e1.hft>0?Math.round(d.e1.hft):'',d.built?r[8]:'',d.built?Math.round(d.e1.gross):'',d.built?d.fit0:'',d.built?d.fit1:'',d.built?d.fails.join('|'):'',d.built&&d.sh>=0?d.sh.toFixed(2):'',r[6],r[7]].join(',')});
+    const hd='pidn,address,zone,lot_sf,stories,height_ft,floor_plate_sf,gross_sf,eligible_adopted,eligible_scenario,construction_class,exterior_wall_codes,scenario_fails,nonres_share,lon,lat';
+    const ls=idx.map(i=>{const d=D.get(i),r=R[i];return [r[0],'"'+(r[5]||'')+'"',ZONES[ZI[i]],r[3],d.built?d.e1.stories:'',d.built&&d.e1.hft>0?Math.round(d.e1.hft):'',d.built?r[8]:'',d.built?Math.round(d.e1.gross):'',d.built?d.fit0:'',d.built?d.fit1:'',consOf(i),'"'+(r[21]||'')+'"',d.built?d.fails.join('|'):'',d.built&&d.sh>=0?d.sh.toFixed(2):'',r[6],r[7]].join(',')});
     const txt=hd+'\n'+ls.join('\n'),b=$('copycsv');
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{b.textContent='Copied '+fmt(ls.length)+' rows'},()=>{b.textContent='Copy blocked here'});
   };
@@ -640,6 +652,31 @@ function setView(v){
   if(dt)map.fitBounds(DT_BOX);else if(GB)map.fitBounds(GB);
   if(N)recompute();
 }
+
+/* Construction type (EPCAD class code, third letter) */
+const consShort=i=>{const c=consOf(i),k=CLS[c];return k[0]+(R[i][21]&&c!=='U'?' ('+R[i][21].replace(/,/g,', ')+')':'')};
+function consRow(i,c,e){if(!c.cons)return '';const bad=e.fails.includes('cons');return `<tr><td>Construction</td><td class="n">${CLS[consOf(i)][0]}</td><td class="n">allowed</td><td class="${bad?'bad':'ok'}">${bad?'✕ Excluded':'✓ Allowed'}</td></tr>`}
+function consNote(i){const c=consOf(i),r=R[i];const k=CLS[c];
+  const w=r[21]?` Exterior wall code on file: ${r[21].replace(/,/g,', ')}.`:'';
+  const why=c==='C'?' Masonry here describes the walls. Many older masonry buildings have wood floors and roofs, so it does not prove noncombustible construction.':c==='D'?' Wood frame is combustible.':c==='S'?' Metal buildings are usually noncombustible but may have combustible interior finishes.':(c==='A'||c==='B')?' This class is normally noncombustible, but confirm the construction type on the building plans.':c==='R'?' Houses and small residential buildings carry no construction class in the assessor data.':'The assessor has no construction class for this building.';
+  return `<p class="note"><b>Construction (assessor):</b> ${k[0]}${k[1]?' ('+k[1]+')':''}.${why}${w}</p>`}
+const CONS_ALL=['A','B','S','C','D','R','H','U'];
+const CONS_CHIPS=[['AB','Steel / concrete',['A','B']],['S','Metal',['S']],['C','Masonry',['C']],['D','Wood frame',['D']],['RHU','Not rated',['R','H','U']]];
+const CONS_PRE=[['any','Any',null],['nof','No wood frame',['A','B','S','C','R','H','U']],['nc','Steel/concrete/metal only',['A','B','S']]];
+function setCons(set){cfg.cons=set;dcfg.cons=set;renderCons();if(N)recompute()}
+function consCounts(dt){const o={};CONS_CHIPS.forEach(c=>o[c[0]]=0);for(let i=0;i<N;i++){if(!(FP[i]>0))continue;if(dt&&!INDT[i])continue;const k=consOf(i);for(const c of CONS_CHIPS)if(c[2].includes(k)){o[c[0]]++;break}}return o}
+let CC_MAIN=null,CC_DT=null;
+function renderCons(){
+  if(N&&!CC_MAIN){CC_MAIN=consCounts(false);CC_DT=consCounts(true)}
+  [['cons-main',CC_MAIN],['cons-dt',CC_DT]].forEach(([id,cc])=>{
+    const el=$(id);if(!el)return;const set=cfg.cons;
+    const same=(a,b)=>a===b||(a&&b&&a.size===b.length&&b.every(x=>a.has(x)));
+    el.innerHTML=`<details class="sec" open><summary>Construction type</summary><p class="note">From the assessor class code. Test whether a limit to certain construction would still reach the buildings you care about.</p><div class="presets cpre">${CONS_PRE.map(p=>`<button class="btn${(p[2]===null?!set:same(set,p[2]))?' on':''}" data-pre="${p[0]}" type="button">${p[1]}</button>`).join('')}</div><div class="chips">${CONS_CHIPS.map(c=>{const on=!set||c[2].every(k=>set.has(k));return `<button class="chip${on?' on':''}" data-chip="${c[0]}" aria-pressed="${on}" type="button">${c[1]}${cc?` <span>${fmt(cc[c[0]])}</span>`:''}</button>`}).join('')}</div><p class="note">Masonry means masonry walls, which is not the same as noncombustible. Many older masonry buildings have wood floors and roofs. Counts are buildings with a known size.</p></details>`;
+    el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const p=CONS_PRE.find(x=>x[0]===b.dataset.pre);setCons(p[2]?new Set(p[2]):null)});
+    el.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{const c=CONS_CHIPS.find(x=>x[0]===b.dataset.chip);const cur=new Set(cfg.cons||CONS_ALL);const on=c[2].every(k=>cur.has(k));c[2].forEach(k=>on?cur.delete(k):cur.add(k));setCons(cur.size>=CONS_ALL.length?null:cur)});
+  });
+}
+renderCons();
 function buildSliders(){
   $('sliders').innerHTML=SLD.map(([k,l,mn,mx,st,f])=>`<div class="sl"><label for="d_${k}">${l}<output id="o_${k}"></output></label><input type="range" id="d_${k}" min="${mn}" max="${mx}" step="${st}"></div>`).join('');
   SLD.forEach(([k,,,,,f])=>{const el=$('d_'+k);el.value=dcfg[k];$('o_'+k).textContent=f(dcfg[k]);el.addEventListener('input',()=>{document.querySelectorAll('.presets .btn').forEach(b=>b.classList.remove('on'));dcfg[k]=+el.value;$('o_'+k).textContent=f(dcfg[k]);if(N)recomputeDT()})});
@@ -881,11 +918,11 @@ setBasemap('light');
 map.on('click',e=>{const i=layer.hit(e.containerPoint);if(i>=0){focusParcel(i)}});
 
 fetch('parcels.json').then(r=>r.json()).then(rows=>{
-  R=rows;N=R.length;MX=new Float64Array(N);MY=new Float64Array(N);FP=new Float32Array(N);H=new Float32Array(N);LOT=new Float32Array(N);ZI=new Int16Array(N);OC=new Int8Array(N);ST=new Int8Array(N);INDT=new Uint8Array(N);
+  R=rows;N=R.length;CC_MAIN=null;MX=new Float64Array(N);MY=new Float64Array(N);FP=new Float32Array(N);H=new Float32Array(N);LOT=new Float32Array(N);ZI=new Int16Array(N);OC=new Int8Array(N);ST=new Int8Array(N);INDT=new Uint8Array(N);
   for(let i=0;i<N;i++){const r=R[i];ZI[i]=r[1];LOT[i]=r[3];const lon=r[6],lat=r[7];MX[i]=(lon+180)/360;MY[i]=.5-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))/(2*Math.PI);FP[i]=r[8];H[i]=r[9];OC[i]=r[10];INDT[i]=(lat>DT_BOX[0][0]&&lat<DT_BOX[1][0]&&lon>DT_BOX[0][1]&&lon<DT_BOX[1][1])?1:0}
   const xs=Array.from(R,r=>r[6]).sort((a,b)=>a-b),ys=Array.from(R,r=>r[7]).sort((a,b)=>a-b),q=(a,p)=>a[Math.floor(a.length*p)];
   GB=[[q(ys,.005),q(xs,.005)],[q(ys,.995),q(xs,.995)]];map.fitBounds(GB);
-  $('loading').remove();recompute();
+  $('loading').remove();renderCons();recompute();
 }).catch(err=>{console.error(err&&err.stack||err);const l=$('loading');if(l)l.textContent='Could not load parcels.json: '+err});
 </script>
 

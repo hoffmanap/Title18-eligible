@@ -20,7 +20,7 @@ The amendments were adopted by City Council on December 8, 2026 and take effect 
 
 **Search.** Find a property by address, parcel ID or EPCAD ID.
 
-**Basemap.** Aerial imagery with street labels (default), a street map, or none.
+**Basemap.** Light gray (default, best for reading the data), dimmed aerial imagery with street labels, a street map, or none.
 
 ## Code limits used
 
